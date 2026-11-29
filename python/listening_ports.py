@@ -25,8 +25,12 @@ def parse_listeners(output, local_column):
             continue
         protocol = fields[0].lower()
         address, separator, port_text = fields[local_column].rpartition(":")
-        if (not separator or len(port_text) > 5
-                or not port_text.isascii() or not port_text.isdecimal()):
+        if (
+            not separator
+            or len(port_text) > 5
+            or not port_text.isascii()
+            or not port_text.isdecimal()
+        ):
             continue
         port = int(port_text)
         if not 1 <= port <= 65535:
@@ -79,25 +83,35 @@ def main():
         return 1
 
     if listeners is None:
-        print(json.dumps({
-            "ts": timestamp,
-            "host": host,
-            "category": "network",
-            "severity": 1,
-            "summary": "Listening port audit unavailable",
-            "data": {"reason": "ss and netstat are not installed"},
-        }, separators=(",", ":")))
+        print(
+            json.dumps(
+                {
+                    "ts": timestamp,
+                    "host": host,
+                    "category": "network",
+                    "severity": 1,
+                    "summary": "Listening port audit unavailable",
+                    "data": {"reason": "ss and netstat are not installed"},
+                },
+                separators=(",", ":"),
+            )
+        )
         return 0
 
     for protocol, address, port in listeners:
-        print(json.dumps({
-            "ts": timestamp,
-            "host": host,
-            "category": "network",
-            "severity": 2 if port < 1024 else 1,
-            "summary": "Listening port",
-            "data": {"proto": protocol, "port": port, "bind_address": address},
-        }, separators=(",", ":")))
+        print(
+            json.dumps(
+                {
+                    "ts": timestamp,
+                    "host": host,
+                    "category": "network",
+                    "severity": 2 if port < 1024 else 1,
+                    "summary": "Listening port",
+                    "data": {"proto": protocol, "port": port, "bind_address": address},
+                },
+                separators=(",", ":"),
+            )
+        )
     return 0
 
 

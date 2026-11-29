@@ -46,11 +46,19 @@ udp6 0 0 :::53 :::*
         )
 
     def test_falls_back_to_netstat_when_ss_fails(self):
-        with patch.object(listening_ports.shutil, "which", return_value="/usr/bin/tool"):
-            with patch.object(listening_ports.subprocess, "run", side_effect=[
-                SimpleNamespace(returncode=1, stdout=""),
-                SimpleNamespace(returncode=0, stdout="tcp 0 0 127.0.0.1:8080 0.0.0.0:* LISTEN\n"),
-            ]) as run:
+        with patch.object(
+            listening_ports.shutil, "which", return_value="/usr/bin/tool"
+        ):
+            with patch.object(
+                listening_ports.subprocess,
+                "run",
+                side_effect=[
+                    SimpleNamespace(returncode=1, stdout=""),
+                    SimpleNamespace(
+                        returncode=0, stdout="tcp 0 0 127.0.0.1:8080 0.0.0.0:* LISTEN\n"
+                    ),
+                ],
+            ) as run:
                 listeners = listening_ports.read_listeners()
 
         self.assertEqual(listeners, [("tcp", "127.0.0.1", 8080)])
@@ -79,9 +87,9 @@ udp6 0 0 :::53 :::*
 
         event = json.loads(output.getvalue())
         self.assertEqual(status, 0)
-        self.assertEqual(event["data"], {
-            "proto": "tcp6", "port": 443, "bind_address": "::1"
-        })
+        self.assertEqual(
+            event["data"], {"proto": "tcp6", "port": 443, "bind_address": "::1"}
+        )
         self.assertEqual(event["severity"], 2)
 
 
