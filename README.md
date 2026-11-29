@@ -9,7 +9,7 @@ SecureWatch is a modular Linux security monitoring toolkit. It runs local checks
 - Scan failures and malformed check output are recorded in reports and called out in the terminal, so incomplete coverage is visible.
 - SSH and sudo anomaly parsing with structured JSON events.
 - HTML reports and a FastAPI service that stores reports and events in SQLite.
-- React dashboard for scan history, scan-to-scan finding comparison, severity/category filtering, event details, filtered CSV export, and advisory persona-aware guidance for SSH and listening-port findings, plus a Prometheus exporter and starter Grafana dashboard.
+- React dashboard for scan history, reported audit coverage gaps, scan-to-scan finding comparison, severity/category filtering, event details, filtered CSV export, and advisory persona-aware guidance for SSH and listening-port findings, plus a Prometheus exporter and starter Grafana dashboard.
 - Optional AWS security group audit module.
 
 ## Run with Docker Compose
@@ -103,6 +103,8 @@ The default baseline tracks existing files among `/etc/passwd`, `/etc/group`, `/
 Expand a supported SSH setting finding in the dashboard to see its observed value, suggested value, and evaluated connection context. Listening-port findings include the local bind address, protocol, port, and advisory investigation steps; a local listener does not by itself show that a service is reachable remotely. The port audit uses `ss` when available and falls back to `netstat`; missing tools are reported as unavailable coverage. Choose Standard user, Developer, or Pentester to tailor next steps. SecureWatch does not apply these changes; review access requirements and validate a proposed change before deploying it.
 
 The dashboard compares each selected report with the next older scan, labeling new and persistent findings and listing resolved findings. Informational events are excluded and changes in severity are counted separately. Changing counts in SSH/sudo authentication, package update, and rkhunter findings do not make a recurring finding appear new. Changes to the same tracked file remain persistent when the changed attributes vary; other event evidence continues to distinguish findings.
+
+The dashboard also groups reported audit gaps into failed, partial, and unavailable checks. It uses explicit events emitted by the Linux audit modules; “no reported audit gaps” means none of those events were present in the selected report, not that every possible check ran or every host is secure.
 
 ## Installable packages
 
