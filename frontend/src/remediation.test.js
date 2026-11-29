@@ -58,6 +58,15 @@ test('listening-port guidance uses the observed protocol and port without assumi
   assert.match(guidance.recommended, /trusted interfaces or hosts/)
 })
 
+test('listening-port guidance includes a reported IPv6 bind address', () => {
+  const guidance = getRemediation({
+    category: 'network',
+    _data: {proto: 'tcp6', port: 8443, bind_address: '::1'},
+  })
+
+  assert.equal(guidance.current, 'TCP6 [::1]:8443')
+})
+
 test('listening-port guidance is tailored to each persona', () => {
   const event = {category: 'network', _data: {proto: 'udp', port: '5353'}}
   const standard = getRemediation(event, 'standard')

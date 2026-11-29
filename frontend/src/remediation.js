@@ -56,12 +56,19 @@ export function getRemediation(event, persona = 'standard') {
     const port = Number(data.port)
     if (!['tcp', 'tcp6', 'udp', 'udp6'].includes(protocol)) return null
     if (!Number.isInteger(port) || port < 1 || port > 65535) return null
+    const bindAddress = typeof data.bind_address === 'string'
+      && data.bind_address.length <= 255 && data.bind_address.trim() === data.bind_address
+      ? data.bind_address
+      : ''
+    const endpoint = bindAddress
+      ? `${bindAddress.includes(':') ? `[${bindAddress}]` : bindAddress}:${port}`
+      : `port ${port}`
 
     return {
       title: 'Review listening service exposure',
       explanation: 'A local socket is listening on this port. The scan does not identify its owning process or determine whether the socket is reachable from other hosts.',
       setting: 'Listening socket',
-      current: `${protocol.toUpperCase()} port ${port}`,
+      current: `${protocol.toUpperCase()} ${endpoint}`,
       recommended: 'Confirm the service is required and limit access to trusted interfaces or hosts',
       context: '',
       advice: audience.networkAdvice,
