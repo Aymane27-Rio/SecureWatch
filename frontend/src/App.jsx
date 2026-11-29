@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useState} from 'react'
 import {compareReports} from './comparison.js'
+import {summarizeCoverage} from './coverage.js'
 import {csvFilename, eventsToCsv} from './csv.js'
 import {getRemediation, REMEDIATION_PERSONAS} from './remediation.js'
 
@@ -117,6 +118,7 @@ function App() {
   const [reports, setReports] = useState([])
   const [selectedReportId, setSelectedReportId] = useState('')
   const [events, setEvents] = useState([])
+  const [loadedReportId, setLoadedReportId] = useState('')
   const [comparisonState, setComparisonState] = useState({reportId: '', events: [], loading: false, error: ''})
   const [reportsLoading, setReportsLoading] = useState(true)
   const [eventsLoading, setEventsLoading] = useState(false)
@@ -155,6 +157,7 @@ function App() {
   useEffect(() => {
     if (!selectedReportId) {
       setEvents([])
+      setLoadedReportId('')
       setEventsError('')
       setEventsLoading(false)
       return undefined
@@ -162,6 +165,7 @@ function App() {
 
     const controller = new AbortController()
     setEvents([])
+    setLoadedReportId('')
     setEventsError('')
     setEventsLoading(true)
     setSeverityFilter('all')
@@ -171,7 +175,10 @@ function App() {
     setExpandedEvent(null)
 
     fetchJson(`/api/reports/${encodeURIComponent(selectedReportId)}`, controller.signal)
-      .then((payload) => setEvents(normalizeEvents(payload)))
+      .then((payload) => {
+        setEvents(normalizeEvents(payload))
+        setLoadedReportId(selectedReportId)
+      })
       .catch((error) => {
         if (error.name !== 'AbortError') setEventsError('Unable to load this report’s events.')
       })
@@ -228,13 +235,18 @@ function App() {
     ? comparisonState.error
     : ''
   const comparisonReady = Boolean(
-    previousReport && !comparisonLoading && !comparisonError && !eventsLoading && !eventsError,
+    previousReport && !comparisonLoading && !comparisonError && !eventsLoading && !eventsError
+      && loadedReportId === selectedReportId,
   )
   const comparison = useMemo(
     () => compareReports(events, comparisonState.events),
     [events, comparisonState.events],
   )
   const comparisonEvents = comparisonReady ? comparison.events : events
+  const coverage = useMemo(() => summarizeCoverage(events), [events])
+  const coverageVisible = Boolean(
+    activeReport && loadedReportId === selectedReportId && !eventsLoading && !eventsError,
+  )
   const categories = useMemo(
     () => [...new Set(events.map((event) => event.category))].sort((a, b) => a.localeCompare(b)),
     [events],
@@ -344,6 +356,47 @@ function App() {
             <span className="summary-icon icon-violet" aria-hidden="true">◷</span>
           </article>
         </section>
+
+        {coverageVisible && (
+          <section className={`coverage-panel${coverage.issues.length ? ' coverage-panel-alert' : ''}`} aria-labelledby="coverage-title">
+            <div className="coverage-heading">
+              <div>
+                <div className="section-kicker">SCAN COVERAGE</div>
+                <h2 id="coverage-title">{coverage.issues.length ? 'Audit coverage needs review' : 'No reported audit gaps'}</h2>
+              </div>
+              <span className="coverage-total">{coverage.issues.length} reported gap{coverage.issues.length === 1 ? '' : 's'}</span>
+            </div>
+            <p className="coverage-explanation">
+              {coverage.issues.length
+                ? 'Some checks failed, covered only part of their target, or were unavailable in this scan.'
+                : 'This report contains no recognized check failure or unavailable-check event.'}
+            </p>
+            {coverage.issues.length > 0 && (
+              <>
+                <div className="coverage-counts" aria-label="Reported coverage gaps by type">
+                  <span><strong>{coverage.counts.failed}</strong> Failed</span>
+                  <span><strong>{coverage.counts.partial}</strong> Partial</span>
+                  <span><strong>{coverage.counts.unavailable}</strong> Unavailable</span>
+                </div>
+                <details className="coverage-details">
+                  <summary>Review reported gaps</summary>
+                  <ul>
+                    {coverage.issues.slice(0, 20).map(({event, status}) => (
+                      <li key={event._index}>
+                        <span className={`coverage-status coverage-status-${status}`}>{status}</span>
+                        <span>{event.summary}</span>
+                        <span>{formatCategory(event.category)}</span>
+                      </li>
+                    ))}
+                    {coverage.issues.length > 20 && (
+                      <li className="coverage-more">{coverage.issues.length - 20} more gaps appear in the event explorer.</li>
+                    )}
+                  </ul>
+                </details>
+              </>
+            )}
+          </section>
+        )}
 
         <section className="workspace-grid" id="reports">
           <aside className="panel report-panel" aria-labelledby="history-title">
