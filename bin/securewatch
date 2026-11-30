@@ -87,7 +87,14 @@ def make_parser(version):
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {version}")
     subparsers = parser.add_subparsers(dest="command")
-    subparsers.add_parser("scan", help="run the configured local security checks")
+    scan_parser = subparsers.add_parser(
+        "scan", help="run the configured local security checks"
+    )
+    scan_parser.add_argument(
+        "--no-delivery",
+        action="store_true",
+        help="write local reports without mail, webhook, or API delivery",
+    )
     report_parser = subparsers.add_parser(
         "report", help="render the latest scan as HTML, or select an input report"
     )
@@ -160,8 +167,11 @@ def main(argv=None):
         return result.returncode
 
     if args.command == "scan":
+        command = ["bash", str(root / "scripts/securewatch.sh")]
+        if args.no_delivery:
+            command.append("--no-delivery")
         result = subprocess.run(
-            ["bash", str(root / "scripts/securewatch.sh")],
+            command,
             check=False,
             cwd=root,
             env=env,

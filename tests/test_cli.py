@@ -61,6 +61,20 @@ class SecureWatchCliTests(unittest.TestCase):
         )
         self.assertEqual(run.call_args.kwargs["cwd"], ROOT)
 
+    def test_scan_no_delivery_passes_the_option_to_the_orchestrator(self):
+        with patch.object(
+            securewatch_cli.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=0),
+        ) as run:
+            result = securewatch_cli.main(["scan", "--no-delivery"])
+
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            run.call_args.args[0],
+            ["bash", str(ROOT / "scripts/securewatch.sh"), "--no-delivery"],
+        )
+
     def test_doctor_is_available_to_non_root_users_of_the_installed_cli(self):
         with patch.object(securewatch_cli, "application_root", return_value=ROOT):
             with patch.object(securewatch_cli, "INSTALLED_ROOT", ROOT):
