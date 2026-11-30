@@ -29,8 +29,10 @@ class ScanDeliveryTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "python" / "scan_runner.py").write_text(
-                "import json, sys\n"
+                "import json, os, sys\n"
                 "from pathlib import Path\n"
+                "Path(os.environ['DELIVERY_MODE_LOG']).write_text("
+                "os.environ.get('SECUREWATCH_NO_DELIVERY', 'missing'))\n"
                 "output = Path(sys.argv[sys.argv.index('--output') + 1])\n"
                 "output.write_text(json.dumps([{'category': 'test', 'severity': 3, "
                 "'summary': 'simulated critical finding', 'data': {}}]))\n",
@@ -54,11 +56,13 @@ class ScanDeliveryTests(unittest.TestCase):
 
             notify_log = root / "notify.log"
             curl_log = root / "curl.log"
+            delivery_mode_log = root / "delivery-mode.log"
             env = {
                 **os.environ,
                 "BASE_DIR": str(root),
                 "NOTIFY_LOG": str(notify_log),
                 "CURL_LOG": str(curl_log),
+                "DELIVERY_MODE_LOG": str(delivery_mode_log),
                 "WEBAPI_INGEST_URL": "https://api.example.invalid/ingest",
                 "WEBAPI_API_KEY": "a" * 64,
                 "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
@@ -79,6 +83,7 @@ class ScanDeliveryTests(unittest.TestCase):
             self.assertEqual(len(list((root / "reports").glob("report_*.html"))), 1)
             self.assertFalse(notify_log.exists())
             self.assertFalse(curl_log.exists())
+            self.assertEqual(delivery_mode_log.read_text(encoding="utf-8"), "1")
 
             normal = subprocess.run(
                 ["bash", str(script)],
@@ -91,6 +96,7 @@ class ScanDeliveryTests(unittest.TestCase):
             self.assertEqual(normal.returncode, 0, normal.stderr)
             self.assertEqual(notify_log.read_text(encoding="utf-8"), "called\n")
             self.assertEqual(curl_log.read_text(encoding="utf-8"), "called\n")
+            self.assertEqual(delivery_mode_log.read_text(encoding="utf-8"), "0")
 
 
 if __name__ == "__main__":

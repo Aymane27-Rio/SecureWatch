@@ -10,6 +10,11 @@ no_delivery=false
 if [[ "${1:-}" == "--no-delivery" ]]; then
   no_delivery=true
 fi
+if [[ "$no_delivery" == true ]]; then
+  export SECUREWATCH_NO_DELIVERY=1
+else
+  export SECUREWATCH_NO_DELIVERY=0
+fi
 
 HERE="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 ROOT="$( dirname "$HERE" )"

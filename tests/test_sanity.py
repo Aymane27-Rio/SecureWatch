@@ -812,13 +812,17 @@ class ShellScriptTests(unittest.TestCase):
             sudo_stub.chmod(0o755)
             rkhunter_stub = bin_dir / "rkhunter"
             rkhunter_stub.write_text(
-                "#!/usr/bin/env bash\nprintf '%s\\n' \"${RKHUNTER_OUTPUT:-}\"\n"
+                '#!/usr/bin/env bash\nprintf \'%s\\n\' "$@" > "$RKHUNTER_ARGS_FILE"\n'
+                "printf '%s\\n' \"${RKHUNTER_OUTPUT:-}\"\n"
                 'exit "${RKHUNTER_EXIT_CODE:-0}"\n',
                 encoding="utf-8",
             )
             rkhunter_stub.chmod(0o755)
             env = os.environ.copy()
             env["PATH"] = f"{bin_dir}:{env['PATH']}"
+            args_file = Path(temp_dir) / "rkhunter-args"
+            env["RKHUNTER_ARGS_FILE"] = str(args_file)
+            env["SECUREWATCH_NO_DELIVERY"] = "1"
 
             def run_module(output: str, exit_code: str):
                 env["RKHUNTER_OUTPUT"] = output
@@ -833,7 +837,12 @@ class ShellScriptTests(unittest.TestCase):
 
             warnings = run_module("Warning: test finding", "1")
             failure = run_module("database unavailable", "3")
+            ambiguous = run_module("", "1")
             clean = run_module("", "0")
+            command_args = args_file.read_text(encoding="utf-8").splitlines()
+            env["SECUREWATCH_NO_DELIVERY"] = "0"
+            normal_mode = run_module("", "0")
+            normal_command_args = args_file.read_text(encoding="utf-8").splitlines()
 
         self.assertEqual(warnings.returncode, 0)
         self.assertIn('"severity":2', warnings.stdout)
@@ -841,10 +850,17 @@ class ShellScriptTests(unittest.TestCase):
         self.assertEqual(failure.returncode, 0)
         self.assertIn('"summary":"rkhunter check failed"', failure.stdout)
         self.assertIn('"exit_code":3', failure.stdout)
-        self.assertNotIn('"severity":0', failure.stdout)
+        self.assertIn('"severity":2', failure.stdout)
+        self.assertIn('"summary":"rkhunter check failed"', ambiguous.stdout)
+        self.assertIn('"severity":2', ambiguous.stdout)
         self.assertEqual(clean.returncode, 0)
         self.assertIn('"severity":0', clean.stdout)
         self.assertIn('"warnings":0', clean.stdout)
+        self.assertIn("--rwo", command_args)
+        self.assertIn("--nomow", command_args)
+        self.assertNotIn("--quiet", command_args)
+        self.assertEqual(normal_mode.returncode, 0)
+        self.assertNotIn("--nomow", normal_command_args)
 
     def test_aide_check_uses_private_temp_and_reports_failures(self):
         script = ROOT / "modules" / "aide_check.sh"
@@ -858,7 +874,8 @@ class ShellScriptTests(unittest.TestCase):
             sudo_stub.chmod(0o755)
             aide_stub = bin_dir / "aide"
             aide_stub.write_text(
-                "#!/usr/bin/env bash\nprintf '%s\\n' \"${AIDE_OUTPUT:-}\"\n"
+                '#!/usr/bin/env bash\nprintf \'%s\\n\' "$@" > "$AIDE_ARGS_FILE"\n'
+                "printf '%s\\n' \"${AIDE_OUTPUT:-}\"\n"
                 'exit "${AIDE_EXIT_CODE:-0}"\n',
                 encoding="utf-8",
             )
@@ -866,9 +883,11 @@ class ShellScriptTests(unittest.TestCase):
 
             env = os.environ.copy()
             env["PATH"] = f"{bin_dir}:{env['PATH']}"
-            env["AIDE_OUTPUT"] = (
-                "AIDE found differences between database and filesystem"
-            )
+            args_file = Path(temp_dir) / "aide-args"
+            config_file = Path(temp_dir) / "custom aide.conf"
+            env["AIDE_ARGS_FILE"] = str(args_file)
+            env["AIDE_CONFIG"] = str(config_file)
+            env["AIDE_OUTPUT"] = "changed files reported"
             env["AIDE_EXIT_CODE"] = "1"
             differences = subprocess.run(
                 ["bash", str(script)],
@@ -877,8 +896,16 @@ class ShellScriptTests(unittest.TestCase):
                 text=True,
                 env=env,
             )
-            env["AIDE_OUTPUT"] = "permission denied"
-            env["AIDE_EXIT_CODE"] = "2"
+            env["AIDE_EXIT_CODE"] = "7"
+            combined_differences = subprocess.run(
+                ["bash", str(script)],
+                capture_output=True,
+                check=False,
+                text=True,
+                env=env,
+            )
+            env["AIDE_OUTPUT"] = "configuration error"
+            env["AIDE_EXIT_CODE"] = "17"
             failure = subprocess.run(
                 ["bash", str(script)],
                 capture_output=True,
@@ -886,14 +913,20 @@ class ShellScriptTests(unittest.TestCase):
                 text=True,
                 env=env,
             )
+            command_args = args_file.read_text(encoding="utf-8").splitlines()
 
         self.assertEqual(differences.returncode, 0)
         self.assertIn('"severity":3', differences.stdout)
         self.assertIn("AIDE found differences", differences.stdout)
+        self.assertIn('"exit_code":1', differences.stdout)
+        self.assertIn('"severity":3', combined_differences.stdout)
+        self.assertIn('"exit_code":7', combined_differences.stdout)
         self.assertEqual(failure.returncode, 0)
+        self.assertIn('"severity":2', failure.stdout)
         self.assertIn('"summary":"AIDE check failed"', failure.stdout)
-        self.assertIn('"exit_code":2', failure.stdout)
+        self.assertIn('"exit_code":17', failure.stdout)
         self.assertNotIn("AIDE no differences", failure.stdout)
+        self.assertEqual(command_args, ["--check", "--config", str(config_file)])
 
     def test_scan_writes_private_artifacts_to_configured_directories(self):
         with tempfile.TemporaryDirectory() as temp_dir:
