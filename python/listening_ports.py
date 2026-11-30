@@ -2,6 +2,7 @@
 """Report local TCP and UDP listeners from ss or netstat without probing the network."""
 
 import datetime
+import ipaddress
 import json
 import shutil
 import socket
@@ -14,6 +15,25 @@ COMMANDS = (
     ("netstat", ("netstat", "-tuln"), 3),
 )
 COMMAND_TIMEOUT_SECONDS = 10
+
+
+def classify_bind_scope(address):
+    """Classify a local bind address without inferring remote reachability."""
+    if address == "*":
+        return "wildcard"
+    try:
+        parsed = ipaddress.ip_address(address.split("%", 1)[0])
+    except ValueError:
+        return "unknown"
+    if parsed.is_unspecified:
+        return "wildcard"
+    if parsed.is_loopback or (
+        isinstance(parsed, ipaddress.IPv6Address)
+        and parsed.ipv4_mapped is not None
+        and parsed.ipv4_mapped.is_loopback
+    ):
+        return "loopback"
+    return "specific"
 
 
 def parse_listeners(output, local_column):
@@ -99,15 +119,21 @@ def main():
         return 0
 
     for protocol, address, port in listeners:
+        scope = classify_bind_scope(address)
         print(
             json.dumps(
                 {
                     "ts": timestamp,
                     "host": host,
                     "category": "network",
-                    "severity": 2 if port < 1024 else 1,
+                    "severity": 0 if scope == "loopback" else 1,
                     "summary": "Listening port",
-                    "data": {"proto": protocol, "port": port, "bind_address": address},
+                    "data": {
+                        "proto": protocol,
+                        "port": port,
+                        "bind_address": address,
+                        "bind_scope": scope,
+                    },
                 },
                 separators=(",", ":"),
             )

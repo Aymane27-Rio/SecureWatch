@@ -61,10 +61,23 @@ test('listening-port guidance uses the observed protocol and port without assumi
 test('listening-port guidance includes a reported IPv6 bind address', () => {
   const guidance = getRemediation({
     category: 'network',
-    _data: {proto: 'tcp6', port: 8443, bind_address: '::1'},
+    _data: {proto: 'tcp6', port: 8443, bind_address: '::1', bind_scope: 'loopback'},
   })
 
   assert.equal(guidance.current, 'TCP6 [::1]:8443')
+  assert.match(guidance.explanation, /loopback address/)
+  assert.match(guidance.explanation, /forwarding or a proxy/)
+})
+
+test('wildcard listeners get scope-specific guidance without claiming reachability', () => {
+  const guidance = getRemediation({
+    category: 'network',
+    _data: {proto: 'tcp', port: 80, bind_address: '0.0.0.0', bind_scope: 'wildcard'},
+  })
+
+  assert.equal(guidance.current, 'TCP 0.0.0.0:80')
+  assert.match(guidance.explanation, /may accept traffic/)
+  assert.match(guidance.explanation, /Firewall and routing still determine reachability/)
 })
 
 test('listening-port guidance is tailored to each persona', () => {

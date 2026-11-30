@@ -8,6 +8,7 @@ const VOLATILE_DATA_KEYS = new Set([
 ])
 const RK_HUNTER_VOLATILE_DATA_KEYS = new Set([...VOLATILE_DATA_KEYS, 'warnings'])
 const INTEGRITY_VOLATILE_DATA_KEYS = new Set([...VOLATILE_DATA_KEYS, 'changes'])
+const NETWORK_DERIVED_DATA_KEYS = new Set([...VOLATILE_DATA_KEYS, 'bind_scope'])
 
 function stableData(value, ignoredKeys = VOLATILE_DATA_KEYS) {
   if (Array.isArray(value)) return value.map((item) => stableData(item, ignoredKeys))
@@ -51,6 +52,9 @@ function stableSummary(event, data) {
 }
 
 function ignoredDataKeys(event, summary, data) {
+  if (event.category === 'network' && summary === 'Listening port') {
+    return NETWORK_DERIVED_DATA_KEYS
+  }
   if (event.category === 'malware' && summary === 'rkhunter warnings') {
     return RK_HUNTER_VOLATILE_DATA_KEYS
   }
