@@ -2,6 +2,15 @@
 set -euo pipefail
 umask 077
 
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--no-delivery" ) ]]; then
+  echo "Usage: securewatch.sh [--no-delivery]" >&2
+  exit 2
+fi
+no_delivery=false
+if [[ "${1:-}" == "--no-delivery" ]]; then
+  no_delivery=true
+fi
+
 HERE="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 ROOT="$( dirname "$HERE" )"
 cd "$ROOT"
@@ -104,13 +113,19 @@ PY
 )
 if [ "$critical_count" -gt 0 ]; then
   echo "[!] Critical findings: $critical_count"
-  bash "$ROOT/scripts/notify.sh" "$out_json" "$critical_count" || true
+  if [[ "$no_delivery" == false ]]; then
+    bash "$ROOT/scripts/notify.sh" "$out_json" "$critical_count" || true
+  fi
 fi
 # Notifying the webapi
 
-if [ -n "${WEBAPI_INGEST_URL:-}" ] && [ -n "${WEBAPI_API_KEY:-}" ]; then
+if [[ "$no_delivery" == false ]] && [ -n "${WEBAPI_INGEST_URL:-}" ] && [ -n "${WEBAPI_API_KEY:-}" ]; then
   curl --fail --silent --show-error --connect-timeout 5 --max-time 15 \
     -X POST -H "X-API-Key: ${WEBAPI_API_KEY}" "${WEBAPI_INGEST_URL}" || true
+fi
+
+if [[ "$no_delivery" == true ]]; then
+  echo "[*] Mail, webhook, and API delivery skipped."
 fi
 
 echo "[*] SecureWatch run complete."
