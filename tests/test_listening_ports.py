@@ -14,6 +14,22 @@ import listening_ports  # noqa: E402
 
 
 class ListeningPortTests(unittest.TestCase):
+    def test_classifies_bind_scope_without_using_port_number(self):
+        cases = {
+            "127.0.0.2": "loopback",
+            "::1": "loopback",
+            "::ffff:127.0.0.1": "loopback",
+            "0.0.0.0": "wildcard",
+            "::": "wildcard",
+            "*": "wildcard",
+            "192.0.2.10": "specific",
+            "fe80::1%eth0": "specific",
+            "unparsed-address": "unknown",
+        }
+        for address, expected in cases.items():
+            with self.subTest(address=address):
+                self.assertEqual(listening_ports.classify_bind_scope(address), expected)
+
     def test_parses_ss_local_address_and_port(self):
         output = """\
 tcp LISTEN 0 128 127.0.0.1:22 0.0.0.0:*
@@ -88,9 +104,28 @@ udp6 0 0 :::53 :::*
         event = json.loads(output.getvalue())
         self.assertEqual(status, 0)
         self.assertEqual(
-            event["data"], {"proto": "tcp6", "port": 443, "bind_address": "::1"}
+            event["data"],
+            {
+                "proto": "tcp6",
+                "port": 443,
+                "bind_address": "::1",
+                "bind_scope": "loopback",
+            },
         )
-        self.assertEqual(event["severity"], 2)
+        self.assertEqual(event["severity"], 0)
+
+    def test_wildcard_listener_is_a_review_finding_even_on_port_80(self):
+        output = io.StringIO()
+        with patch.object(
+            listening_ports, "read_listeners", return_value=[("tcp", "0.0.0.0", 80)]
+        ):
+            with contextlib.redirect_stdout(output):
+                status = listening_ports.main()
+
+        event = json.loads(output.getvalue())
+        self.assertEqual(status, 0)
+        self.assertEqual(event["severity"], 1)
+        self.assertEqual(event["data"]["bind_scope"], "wildcard")
 
 
 if __name__ == "__main__":

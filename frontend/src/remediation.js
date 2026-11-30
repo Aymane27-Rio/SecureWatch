@@ -21,6 +21,21 @@ const SSH_FINDINGS = {
   },
 }
 
+const NETWORK_SCOPE_GUIDANCE = {
+  loopback: {
+    explanation: 'This socket is bound to a loopback address. The scan does not identify its owning process or show whether forwarding or a proxy makes it reachable from elsewhere.',
+    recommended: 'Confirm the local service is expected and review any proxy or forwarding path',
+  },
+  wildcard: {
+    explanation: 'This socket uses a wildcard bind address and may accept traffic on multiple local interfaces. Firewall and routing still determine reachability; the scan does not identify its owning process.',
+    recommended: 'Confirm the service is required and restrict its bind address or network access where appropriate',
+  },
+  specific: {
+    explanation: 'This socket is bound to a specific local address. The scan does not identify its owning process or determine whether other hosts can reach it.',
+    recommended: 'Confirm the service and intended access to this local address',
+  },
+}
+
 export const REMEDIATION_PERSONAS = [
   {
     value: 'standard',
@@ -63,13 +78,18 @@ export function getRemediation(event, persona = 'standard') {
     const endpoint = bindAddress
       ? `${bindAddress.includes(':') ? `[${bindAddress}]` : bindAddress}:${port}`
       : `port ${port}`
+    const scopeGuidance = bindAddress && Object.hasOwn(NETWORK_SCOPE_GUIDANCE, data.bind_scope)
+      ? NETWORK_SCOPE_GUIDANCE[data.bind_scope]
+      : null
 
     return {
-      title: 'Review listening service exposure',
-      explanation: 'A local socket is listening on this port. The scan does not identify its owning process or determine whether the socket is reachable from other hosts.',
+      title: 'Review listening service',
+      explanation: scopeGuidance?.explanation
+        || 'A local socket is listening on this port. The scan does not identify its owning process or determine whether the socket is reachable from other hosts.',
       setting: 'Listening socket',
       current: `${protocol.toUpperCase()} ${endpoint}`,
-      recommended: 'Confirm the service is required and limit access to trusted interfaces or hosts',
+      recommended: scopeGuidance?.recommended
+        || 'Confirm the service is required and limit access to trusted interfaces or hosts',
       context: '',
       advice: audience.networkAdvice,
     }

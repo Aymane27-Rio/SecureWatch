@@ -101,6 +101,20 @@ test('file changes on the same path stay persistent as changed attributes vary',
   assert.equal(result.counts.resolved, 0)
 })
 
+test('derived listener scope does not split an otherwise matching socket', () => {
+  const listener = (severity, bind_scope) => ({
+    ...finding('Listening port', severity, {
+      proto: 'tcp', port: 80, bind_address: '0.0.0.0', ...(bind_scope && {bind_scope}),
+    }),
+    category: 'network',
+  })
+  const result = compareReports([listener(1, 'wildcard')], [listener(2)])
+
+  assert.equal(result.events[0]._change, 'persistent')
+  assert.equal(result.counts.severityChanged, 1)
+  assert.equal(result.counts.resolved, 0)
+})
+
 test('does not count informational events as findings', () => {
   const result = compareReports(
     [{...finding('Current healthy status', 0)}],
