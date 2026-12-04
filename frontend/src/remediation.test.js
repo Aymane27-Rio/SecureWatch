@@ -271,6 +271,85 @@ test('account guidance excludes clean and incomplete account audits', () => {
   }
 })
 
+test('file integrity findings explain the changed evidence and baseline caution', () => {
+  const changed = getRemediation({
+    category: 'integrity',
+    summary: 'Tracked file changed since baseline',
+    data: {path: '/etc/ssh/sshd_config', changes: ['content', 'mode']},
+  })
+  assert.equal(changed.setting, 'File integrity')
+  assert.equal(changed.current, '/etc/ssh/sshd_config (content, mode)')
+  assert.match(changed.explanation, /expected change or an unauthorized modification/)
+  assert.match(changed.recommended, /trusted source/)
+  assert.match(changed.recommended, /integrity baseline/)
+
+  for (const summary of [
+    'Tracked file is missing',
+    'Tracked path was replaced with a symlink',
+    'Tracked file is no longer a regular file',
+  ]) {
+    const guidance = getRemediation({
+      category: 'integrity',
+      summary,
+      data: {path: '/etc/ssh/sshd_config'},
+    })
+    assert.equal(guidance.current, '/etc/ssh/sshd_config')
+    assert.equal(guidance.setting, 'File integrity')
+  }
+})
+
+test('AIDE difference guidance states what the report omits', () => {
+  const guidance = getRemediation({
+    category: 'integrity',
+    summary: 'AIDE found differences',
+    data: {exit_code: 5},
+  })
+  assert.equal(guidance.current, 'AIDE reported file differences (exit 5)')
+  assert.match(guidance.explanation, /not the affected paths/)
+  assert.match(guidance.recommended, /confirm each change/)
+})
+
+test('integrity guidance is tailored to each persona without changing evidence', () => {
+  const event = {
+    category: 'integrity',
+    summary: 'Tracked file is missing',
+    data: {path: '/etc/example.conf'},
+  }
+  const standard = getRemediation(event, 'standard')
+  const developer = getRemediation(event, 'developer')
+  const pentester = getRemediation(event, 'pentester')
+
+  assert.notEqual(standard.advice, developer.advice)
+  assert.notEqual(developer.advice, pentester.advice)
+  assert.equal(standard.current, developer.current)
+  assert.equal(developer.recommended, pentester.recommended)
+  assert.match(standard.advice, /maintenance records/)
+  assert.match(developer.advice, /source control/)
+  assert.match(pentester.advice, /engagement scope/)
+})
+
+test('integrity guidance excludes clean, incomplete, and malformed audits', () => {
+  const unsupported = [
+    ['No file integrity changes detected', {tracked_files: 4}],
+    ['File integrity baseline not initialized', {baseline: '/var/lib/securewatch/state/baseline'}],
+    ['File integrity baseline cannot be trusted', {reason: 'unsafe permissions'}],
+    ['File integrity baseline belongs to another host', {baseline_host: 'other-host'}],
+    ['Tracked file could not be verified', {path: '/etc/example.conf', reason: 'permission denied'}],
+    ['AIDE check failed', {exit_code: 18}],
+    ['AIDE not installed', {}],
+    ['Tracked file changed since baseline', {path: '/etc/example.conf', changes: []}],
+    ['Tracked file changed since baseline', {path: '/etc/example.conf', changes: ['hash']}],
+    ['Tracked file is missing', {path: ''}],
+    ['AIDE found differences', {exit_code: 18}],
+    ['AIDE found differences', {exit_code: '1'}],
+    ['__proto__', {}],
+  ]
+
+  for (const [summary, data] of unsupported) {
+    assert.equal(getRemediation({category: 'integrity', summary, data}), null)
+  }
+})
+
 test('listening-port guidance rejects incomplete or malformed socket evidence', () => {
   for (const data of [
     {},
