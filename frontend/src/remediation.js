@@ -100,6 +100,14 @@ const ACCOUNT_FINDINGS = {
   },
 }
 
+const INTEGRITY_FINDINGS = new Set([
+  'Tracked file changed since baseline',
+  'Tracked file is missing',
+  'Tracked path was replaced with a symlink',
+  'Tracked file is no longer a regular file',
+  'AIDE found differences',
+])
+
 export const REMEDIATION_PERSONAS = [
   {
     value: 'standard',
@@ -109,6 +117,7 @@ export const REMEDIATION_PERSONAS = [
     firewallAdvice: 'Ask the host administrator which firewall controls this system. Confirm remote access and recovery options before changing any rules.',
     packageAdvice: 'Ask the system administrator to review the package manager update list and plan a maintenance window. This count alone does not show whether security fixes are included.',
     accountAdvice: 'Ask the system administrator to verify the account owner and purpose. Do not rename, delete, or change account IDs until recovery access is confirmed.',
+    integrityAdvice: 'Ask the system administrator to compare the reported change with approved maintenance records. Do not reset an integrity baseline before the change is understood.',
   },
   {
     value: 'developer',
@@ -118,6 +127,7 @@ export const REMEDIATION_PERSONAS = [
     firewallAdvice: 'Identify the firewall manager and source of truth, including host configuration, deployment automation, and container networking. Test policy changes in staging and preserve a working recovery path.',
     packageAdvice: 'Review package changes, advisories, dependencies, and restart requirements. Validate updates in staging and roll them out through the usual deployment process.',
     accountAdvice: 'Check the system image and provisioning configuration for the account source. Test approved changes outside production and preserve an administrative recovery path.',
+    integrityAdvice: 'Compare file changes with source control, package updates, and deployment records. Refresh a baseline only after confirming the host and file state are trusted.',
   },
   {
     value: 'pentester',
@@ -127,6 +137,7 @@ export const REMEDIATION_PERSONAS = [
     firewallAdvice: 'Record the detected firewall status and policy evidence available in scope. Validate reachability only within the authorized engagement; do not alter target rules unless remediation is explicitly authorized.',
     packageAdvice: 'Record the package manager and reported update count. The scan does not identify packages or advisories; do not install updates on a target without explicit authorization.',
     accountAdvice: 'Record account evidence only as permitted by the engagement scope. Do not modify or remove accounts unless the target owner explicitly authorizes remediation.',
+    integrityAdvice: 'Record the reported paths and change types within the engagement scope. Do not alter files or replace a baseline without explicit authorization.',
   },
 ]
 
@@ -223,6 +234,44 @@ export function getRemediation(event, persona = 'standard') {
       recommended: finding.recommended,
       context: '',
       advice: audience.accountAdvice,
+    }
+  }
+
+  if (event?.category === 'integrity') {
+    if (!INTEGRITY_FINDINGS.has(event.summary)) return null
+    let current
+    let recommended = 'Verify the reported change against a trusted source before accepting it into an integrity baseline'
+
+    if (event.summary === 'AIDE found differences') {
+      if (!Number.isSafeInteger(data.exit_code) || data.exit_code < 1 || data.exit_code > 7) return null
+      current = `AIDE reported file differences (exit ${data.exit_code})`
+      recommended = 'Review AIDE’s configured output and confirm each change before updating its database on a trusted host'
+    } else {
+      if (typeof data.path !== 'string' || !data.path || data.path.length > 4096) return null
+      current = data.path
+      if (event.summary === 'Tracked file changed since baseline') {
+        const changes = ['content', 'mode', 'owner']
+        if (
+          !Array.isArray(data.changes)
+          || data.changes.length === 0
+          || data.changes.some((change) => !changes.includes(change))
+        ) {
+          return null
+        }
+        current = `${data.path} (${data.changes.join(', ')})`
+      }
+    }
+
+    return {
+      title: 'Review file integrity finding',
+      explanation: event.summary === 'AIDE found differences'
+        ? 'AIDE detected file differences, but SecureWatch stores only the difference code and not the affected paths.'
+        : 'The tracked path no longer matches the state recorded in the integrity baseline. This may reflect an expected change or an unauthorized modification.',
+      setting: 'File integrity',
+      current,
+      recommended,
+      context: '',
+      advice: audience.integrityAdvice,
     }
   }
 
