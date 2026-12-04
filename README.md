@@ -9,7 +9,7 @@ SecureWatch is a modular Linux security monitoring toolkit. It runs local checks
 - Scan failures and malformed check output are recorded in reports and called out in the terminal, so incomplete coverage is visible.
 - SSH and sudo anomaly parsing with structured JSON events.
 - HTML reports and a FastAPI service that stores reports and events in SQLite.
-- React dashboard for scan history, reported audit coverage gaps, scan-to-scan finding comparison, severity/category filtering, event details, filtered CSV export, and advisory persona-aware guidance for SSH and listening-port findings, plus a Prometheus exporter and starter Grafana dashboard.
+- React dashboard for scan history, reported audit coverage gaps, scan-to-scan finding comparison, severity/category filtering, event details, filtered CSV export, and advisory persona-aware guidance for SSH, account, firewall, listening-port, package-update, and file-integrity findings. Guidance does not change the host. Includes a Prometheus exporter and starter Grafana dashboard.
 - Optional AWS security group audit module.
 
 ## Run with Docker Compose
@@ -162,7 +162,7 @@ Use the [GitHub Issues page](https://github.com/Aymane27-Rio/SecureWatch/issues/
 
 ## Releases
 
-Release versions use semantic version tags. Use a suffix for pre-releases, for example `v0.2.0-alpha.1` or `v0.2.0-rc.1`; use `v0.2.0` for a stable release.
+Release versions use semantic version tags. Use a suffix for pre-releases, for example `v0.5.0-rc.1`; use `v0.5.0` for a stable release.
 
 Pushing a `v*` tag runs the release workflow. The tag must match `VERSION`; the workflow rebuilds and install-tests the Debian package and tests the RPM on Fedora and openSUSE Tumbleweed, generates checksums, and creates a GitHub draft with version-correct install instructions and release notes. Tags containing a suffix are marked as pre-releases; a tag such as `v0.4.0` creates a stable release draft. Review the draft and publish it from the GitHub Releases page.
 
