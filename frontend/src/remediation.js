@@ -78,6 +78,28 @@ const PACKAGE_MANAGER_LABELS = {
   apk: 'APK',
 }
 
+const ACCOUNT_FINDINGS = {
+  'Unexpected UID 0 account detected': {
+    title: 'Review root-equivalent account',
+    explanation: 'This local account has UID 0 and therefore root-equivalent privileges. SecureWatch flags non-root usernames with UID 0 without determining whether they are authorized.',
+    setting: 'Local account UID',
+    recommended: 'Verify its owner, purpose, and provisioning source; change or remove it only through the approved account process',
+  },
+  'No root account uses UID 0': {
+    title: 'Review the local root account',
+    explanation: 'No account named root with UID 0 was found in the local /etc/passwd file. This check does not inspect remote identity sources.',
+    setting: 'Local root account',
+    current: 'Root UID 0 entry not found',
+    recommended: 'Review local account and system recovery configuration before making account changes',
+  },
+  'Multiple root entries use UID 0': {
+    title: 'Review duplicate root entries',
+    explanation: 'The local account database contains multiple root entries with UID 0. Review them before changing the account database.',
+    setting: 'Local root account',
+    recommended: 'Resolve duplicate entries through approved account management while preserving recovery access',
+  },
+}
+
 export const REMEDIATION_PERSONAS = [
   {
     value: 'standard',
@@ -86,6 +108,7 @@ export const REMEDIATION_PERSONAS = [
     networkAdvice: 'Ask the host administrator to identify the service and confirm whether it should be listening. Do not block the port until remote access and dependent services are understood.',
     firewallAdvice: 'Ask the host administrator which firewall controls this system. Confirm remote access and recovery options before changing any rules.',
     packageAdvice: 'Ask the system administrator to review the package manager update list and plan a maintenance window. This count alone does not show whether security fixes are included.',
+    accountAdvice: 'Ask the system administrator to verify the account owner and purpose. Do not rename, delete, or change account IDs until recovery access is confirmed.',
   },
   {
     value: 'developer',
@@ -94,6 +117,7 @@ export const REMEDIATION_PERSONAS = [
     networkAdvice: 'Identify the owning process and service, then verify its bind address and deployment need. Test any restriction in staging and update the managed service or firewall configuration through your deployment workflow.',
     firewallAdvice: 'Identify the firewall manager and source of truth, including host configuration, deployment automation, and container networking. Test policy changes in staging and preserve a working recovery path.',
     packageAdvice: 'Review package changes, advisories, dependencies, and restart requirements. Validate updates in staging and roll them out through the usual deployment process.',
+    accountAdvice: 'Check the system image and provisioning configuration for the account source. Test approved changes outside production and preserve an administrative recovery path.',
   },
   {
     value: 'pentester',
@@ -102,6 +126,7 @@ export const REMEDIATION_PERSONAS = [
     networkAdvice: 'Record the protocol and port, then test reachability only within the authorized scope. A local listening socket alone does not establish external exposure; do not change the target unless remediation is explicitly authorized.',
     firewallAdvice: 'Record the detected firewall status and policy evidence available in scope. Validate reachability only within the authorized engagement; do not alter target rules unless remediation is explicitly authorized.',
     packageAdvice: 'Record the package manager and reported update count. The scan does not identify packages or advisories; do not install updates on a target without explicit authorization.',
+    accountAdvice: 'Record account evidence only as permitted by the engagement scope. Do not modify or remove accounts unless the target owner explicitly authorizes remediation.',
   },
 ]
 
@@ -169,6 +194,35 @@ export function getRemediation(event, persona = 'standard') {
       recommended: 'Review package names, advisories, compatibility, and restart needs before scheduling updates',
       context: '',
       advice: audience.packageAdvice,
+    }
+  }
+
+  if (event?.category === 'accounts') {
+    if (!Object.hasOwn(ACCOUNT_FINDINGS, event.summary)) return null
+    const finding = ACCOUNT_FINDINGS[event.summary]
+    let current = finding.current
+
+    if (event.summary === 'Unexpected UID 0 account detected') {
+      if (typeof data.user !== 'string' || !data.user || data.user.length > 256) return null
+      current = `${data.user} (UID 0)`
+    } else if (event.summary === 'Multiple root entries use UID 0') {
+      if (!Number.isSafeInteger(data.entries) || data.entries < 2) return null
+      current = `${data.entries} root entries use UID 0`
+    } else if (
+      !Number.isSafeInteger(data.uid_zero_accounts)
+      || data.uid_zero_accounts < 0
+    ) {
+      return null
+    }
+
+    return {
+      title: finding.title,
+      explanation: finding.explanation,
+      setting: finding.setting,
+      current,
+      recommended: finding.recommended,
+      context: '',
+      advice: audience.accountAdvice,
     }
   }
 

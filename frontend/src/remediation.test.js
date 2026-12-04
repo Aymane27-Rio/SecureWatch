@@ -206,6 +206,71 @@ test('package update guidance excludes zero counts and malformed evidence', () =
   }
 })
 
+test('root-equivalent account guidance explains local UID 0 evidence', () => {
+  const unexpected = getRemediation({
+    category: 'accounts',
+    summary: 'Unexpected UID 0 account detected',
+    data: {user: 'service-admin', shell: '/bin/bash', line: 7},
+  })
+  assert.equal(unexpected.setting, 'Local account UID')
+  assert.equal(unexpected.current, 'service-admin (UID 0)')
+  assert.match(unexpected.explanation, /root-equivalent privileges/)
+  assert.match(unexpected.explanation, /without determining whether they are authorized/)
+  assert.match(unexpected.recommended, /approved account process/)
+
+  const missingRoot = getRemediation({
+    category: 'accounts',
+    summary: 'No root account uses UID 0',
+    data: {uid_zero_accounts: 1},
+  })
+  assert.equal(missingRoot.current, 'Root UID 0 entry not found')
+  assert.match(missingRoot.explanation, /does not inspect remote identity sources/)
+
+  const duplicateRoot = getRemediation({
+    category: 'accounts',
+    summary: 'Multiple root entries use UID 0',
+    data: {entries: 2},
+  })
+  assert.equal(duplicateRoot.current, '2 root entries use UID 0')
+  assert.match(duplicateRoot.recommended, /preserving recovery access/)
+})
+
+test('account guidance is tailored to each persona while keeping account evidence fixed', () => {
+  const event = {
+    category: 'accounts',
+    summary: 'Unexpected UID 0 account detected',
+    data: {user: 'service-admin'},
+  }
+  const standard = getRemediation(event, 'standard')
+  const developer = getRemediation(event, 'developer')
+  const pentester = getRemediation(event, 'pentester')
+
+  assert.notEqual(standard.advice, developer.advice)
+  assert.notEqual(developer.advice, pentester.advice)
+  assert.equal(standard.current, developer.current)
+  assert.equal(developer.recommended, pentester.recommended)
+  assert.match(standard.advice, /recovery access/)
+  assert.match(developer.advice, /provisioning configuration/)
+  assert.match(pentester.advice, /engagement scope/)
+})
+
+test('account guidance excludes clean and incomplete account audits', () => {
+  const unsupported = [
+    ['Only the root account uses UID 0', {uid_zero_accounts: 1}],
+    ['Account database contains invalid entries', {invalid_entries: 1}],
+    ['Account database could not be read', {reason: 'permission denied'}],
+    ['Unexpected UID 0 account detected', {user: ''}],
+    ['Unexpected UID 0 account detected', {user: 'x'.repeat(257)}],
+    ['No root account uses UID 0', {uid_zero_accounts: '0'}],
+    ['Multiple root entries use UID 0', {entries: 1}],
+    ['__proto__', {}],
+  ]
+
+  for (const [summary, data] of unsupported) {
+    assert.equal(getRemediation({category: 'accounts', summary, data}), null)
+  }
+})
+
 test('listening-port guidance rejects incomplete or malformed socket evidence', () => {
   for (const data of [
     {},
