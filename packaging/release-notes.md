@@ -4,9 +4,11 @@ This @RELEASE_CHANNEL@ makes SecureWatch available as a native Linux package for
 
 ### Highlights
 
-- Cross-distro host checks now cover Alpine, Arch, Debian-family systems, Fedora, and openSUSE Tumbleweed.
-- A read-only host preflight and built-in file-integrity baseline help check readiness and detect changes to critical configuration files.
-- The dashboard includes scan history, event filters, and expandable event details.
+- Compare scans to identify new, persistent, and resolved findings, with severity changes tracked separately.
+- See reported failed, partial, and unavailable audit checks, and export filtered dashboard events to CSV.
+- Get advisory next steps tailored to standard users, developers, and pentesters for SSH, account, firewall, listening-port, package-update, and file-integrity findings.
+- Review listening socket addresses and bind scope; scanner failures are classified separately from security findings.
+- Run a local scan with `--no-delivery` when mail, webhook, and API delivery are not wanted.
 
 ### Install
 
