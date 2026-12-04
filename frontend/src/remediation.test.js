@@ -93,6 +93,65 @@ test('listening-port guidance is tailored to each persona', () => {
   assert.match(pentester.advice, /authorized scope/)
 })
 
+test('firewall findings explain the observed status without claiming protection', () => {
+  const cases = [
+    ['UFW inactive', 'UFW inactive'],
+    ['firewalld inactive', 'firewalld inactive'],
+    ['nftables ruleset is empty', 'nftables ruleset empty'],
+    [
+      'nftables ruleset present; verify that it filters host traffic',
+      'nftables rules present',
+    ],
+    [
+      'nftables filter chains detected; review their rules and policies',
+      'nftables filter chains detected',
+    ],
+    ['No supported firewall tool installed', 'No supported firewall tool detected'],
+  ]
+
+  for (const [summary, current] of cases) {
+    const guidance = getRemediation({category: 'firewall', summary, data: {}})
+    assert.equal(guidance.setting, 'Firewall status')
+    assert.equal(guidance.current, current)
+    assert.match(guidance.recommended, /Review|Confirm|Identify/)
+  }
+
+  assert.match(
+    getRemediation({
+      category: 'firewall',
+      summary: 'nftables filter chains detected; review their rules and policies',
+      data: {},
+    }).explanation,
+    /does not evaluate whether their rules and policies provide the intended protection/,
+  )
+})
+
+test('firewall guidance is tailored to each persona and preserves observed status', () => {
+  const event = {category: 'firewall', summary: 'UFW inactive', data: {}}
+  const standard = getRemediation(event, 'standard')
+  const developer = getRemediation(event, 'developer')
+  const pentester = getRemediation(event, 'pentester')
+
+  assert.notEqual(standard.advice, developer.advice)
+  assert.notEqual(developer.advice, pentester.advice)
+  assert.equal(standard.current, developer.current)
+  assert.equal(developer.recommended, pentester.recommended)
+  assert.match(standard.advice, /recovery options/)
+  assert.match(developer.advice, /container networking/)
+  assert.match(pentester.advice, /authorized engagement/)
+})
+
+test('firewall guidance excludes active status and audit failures', () => {
+  for (const summary of [
+    'UFW active',
+    'nftables ruleset check failed',
+    'UFW status check failed',
+    '__proto__',
+  ]) {
+    assert.equal(getRemediation({category: 'firewall', summary, data: {}}), null)
+  }
+})
+
 test('listening-port guidance rejects incomplete or malformed socket evidence', () => {
   for (const data of [
     {},

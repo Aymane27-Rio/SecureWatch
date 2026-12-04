@@ -36,24 +36,60 @@ const NETWORK_SCOPE_GUIDANCE = {
   },
 }
 
+const FIREWALL_FINDINGS = {
+  'UFW inactive': {
+    current: 'UFW inactive',
+    explanation: 'SecureWatch observed that UFW is inactive. This does not show whether another host or network firewall controls traffic.',
+    recommended: 'Review the host policy and required access before changing firewall state',
+  },
+  'firewalld inactive': {
+    current: 'firewalld inactive',
+    explanation: 'SecureWatch observed that firewalld is inactive. This does not show whether another host or network firewall controls traffic.',
+    recommended: 'Review the host policy and required access before changing firewall state',
+  },
+  'nftables ruleset is empty': {
+    current: 'nftables ruleset empty',
+    explanation: 'The nftables ruleset was empty when checked. Another firewall layer may still control traffic.',
+    recommended: 'Confirm which firewall layer owns policy, then review required inbound and forwarded traffic',
+  },
+  'nftables ruleset present; verify that it filters host traffic': {
+    current: 'nftables rules present',
+    explanation: 'Rules are present, but their presence alone does not show that traffic is filtered or that the policy is effective.',
+    recommended: 'Review the relevant chains, hooks, and policies for required traffic',
+  },
+  'nftables filter chains detected; review their rules and policies': {
+    current: 'nftables filter chains detected',
+    explanation: 'Filter chains exist, but SecureWatch does not evaluate whether their rules and policies provide the intended protection.',
+    recommended: 'Review chain hooks, default policies, and rules against the host access requirements',
+  },
+  'No supported firewall tool installed': {
+    current: 'No supported firewall tool detected',
+    explanation: 'SecureWatch did not find UFW, firewalld, or nftables. This does not establish whether another firewall layer is in use.',
+    recommended: 'Identify the firewall owner and network boundary before deciding whether host controls are needed',
+  },
+}
+
 export const REMEDIATION_PERSONAS = [
   {
     value: 'standard',
     label: 'Standard user',
     sshAdvice: 'Ask the host administrator to review this setting. Before restricting SSH access, confirm that an authorized admin account and recovery path still work.',
     networkAdvice: 'Ask the host administrator to identify the service and confirm whether it should be listening. Do not block the port until remote access and dependent services are understood.',
+    firewallAdvice: 'Ask the host administrator which firewall controls this system. Confirm remote access and recovery options before changing any rules.',
   },
   {
     value: 'developer',
     label: 'Developer',
     sshAdvice: 'Test the change in staging and check deployment automation, service accounts, and SSH Match rules before applying it to production.',
     networkAdvice: 'Identify the owning process and service, then verify its bind address and deployment need. Test any restriction in staging and update the managed service or firewall configuration through your deployment workflow.',
+    firewallAdvice: 'Identify the firewall manager and source of truth, including host configuration, deployment automation, and container networking. Test policy changes in staging and preserve a working recovery path.',
   },
   {
     value: 'pentester',
     label: 'Pentester',
     sshAdvice: 'Record the effective setting and evaluated connection context as evidence. Do not change a target unless the engagement explicitly authorizes remediation.',
     networkAdvice: 'Record the protocol and port, then test reachability only within the authorized scope. A local listening socket alone does not establish external exposure; do not change the target unless remediation is explicitly authorized.',
+    firewallAdvice: 'Record the detected firewall status and policy evidence available in scope. Validate reachability only within the authorized engagement; do not alter target rules unless remediation is explicitly authorized.',
   },
 ]
 
@@ -92,6 +128,20 @@ export function getRemediation(event, persona = 'standard') {
         || 'Confirm the service is required and limit access to trusted interfaces or hosts',
       context: '',
       advice: audience.networkAdvice,
+    }
+  }
+
+  if (event?.category === 'firewall') {
+    if (!Object.hasOwn(FIREWALL_FINDINGS, event.summary)) return null
+    const finding = FIREWALL_FINDINGS[event.summary]
+    return {
+      title: 'Review firewall policy',
+      explanation: finding.explanation,
+      setting: 'Firewall status',
+      current: finding.current,
+      recommended: finding.recommended,
+      context: '',
+      advice: audience.firewallAdvice,
     }
   }
 
