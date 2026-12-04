@@ -69,6 +69,15 @@ const FIREWALL_FINDINGS = {
   },
 }
 
+const PACKAGE_MANAGER_LABELS = {
+  apt: 'APT',
+  dnf: 'DNF',
+  dnf5: 'DNF5',
+  zypper: 'Zypper',
+  pacman: 'Pacman',
+  apk: 'APK',
+}
+
 export const REMEDIATION_PERSONAS = [
   {
     value: 'standard',
@@ -76,6 +85,7 @@ export const REMEDIATION_PERSONAS = [
     sshAdvice: 'Ask the host administrator to review this setting. Before restricting SSH access, confirm that an authorized admin account and recovery path still work.',
     networkAdvice: 'Ask the host administrator to identify the service and confirm whether it should be listening. Do not block the port until remote access and dependent services are understood.',
     firewallAdvice: 'Ask the host administrator which firewall controls this system. Confirm remote access and recovery options before changing any rules.',
+    packageAdvice: 'Ask the system administrator to review the package manager update list and plan a maintenance window. This count alone does not show whether security fixes are included.',
   },
   {
     value: 'developer',
@@ -83,6 +93,7 @@ export const REMEDIATION_PERSONAS = [
     sshAdvice: 'Test the change in staging and check deployment automation, service accounts, and SSH Match rules before applying it to production.',
     networkAdvice: 'Identify the owning process and service, then verify its bind address and deployment need. Test any restriction in staging and update the managed service or firewall configuration through your deployment workflow.',
     firewallAdvice: 'Identify the firewall manager and source of truth, including host configuration, deployment automation, and container networking. Test policy changes in staging and preserve a working recovery path.',
+    packageAdvice: 'Review package changes, advisories, dependencies, and restart requirements. Validate updates in staging and roll them out through the usual deployment process.',
   },
   {
     value: 'pentester',
@@ -90,6 +101,7 @@ export const REMEDIATION_PERSONAS = [
     sshAdvice: 'Record the effective setting and evaluated connection context as evidence. Do not change a target unless the engagement explicitly authorizes remediation.',
     networkAdvice: 'Record the protocol and port, then test reachability only within the authorized scope. A local listening socket alone does not establish external exposure; do not change the target unless remediation is explicitly authorized.',
     firewallAdvice: 'Record the detected firewall status and policy evidence available in scope. Validate reachability only within the authorized engagement; do not alter target rules unless remediation is explicitly authorized.',
+    packageAdvice: 'Record the package manager and reported update count. The scan does not identify packages or advisories; do not install updates on a target without explicit authorization.',
   },
 ]
 
@@ -142,6 +154,21 @@ export function getRemediation(event, persona = 'standard') {
       recommended: finding.recommended,
       context: '',
       advice: audience.firewallAdvice,
+    }
+  }
+
+  if (event?.category === 'packages') {
+    if (!Number.isSafeInteger(data.count) || data.count < 1) return null
+    if (!Object.hasOwn(PACKAGE_MANAGER_LABELS, data.manager)) return null
+    const manager = PACKAGE_MANAGER_LABELS[data.manager]
+    return {
+      title: 'Review package updates',
+      explanation: `The scan reported ${data.count} upgradable packages through ${manager}. It does not list package names or determine whether updates contain security fixes.`,
+      setting: 'Package updates',
+      current: `${data.count} available through ${manager}`,
+      recommended: 'Review package names, advisories, compatibility, and restart needs before scheduling updates',
+      context: '',
+      advice: audience.packageAdvice,
     }
   }
 

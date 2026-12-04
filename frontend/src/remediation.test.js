@@ -152,6 +152,60 @@ test('firewall guidance excludes active status and audit failures', () => {
   }
 })
 
+test('package update guidance reports supported managers and the observed count', () => {
+  const cases = [
+    ['apt', 'APT'],
+    ['dnf', 'DNF'],
+    ['dnf5', 'DNF5'],
+    ['zypper', 'Zypper'],
+    ['pacman', 'Pacman'],
+    ['apk', 'APK'],
+  ]
+
+  for (const [manager, label] of cases) {
+    const guidance = getRemediation({
+      category: 'packages',
+      summary: 'Upgradable packages: 4',
+      data: {count: 4, manager},
+    })
+    assert.equal(guidance.setting, 'Package updates')
+    assert.equal(guidance.current, `4 available through ${label}`)
+    assert.match(guidance.explanation, /does not list package names/)
+    assert.match(guidance.explanation, /determine whether updates contain security fixes/)
+  }
+})
+
+test('package update guidance is tailored to each persona and keeps the evidence fixed', () => {
+  const event = {
+    category: 'packages',
+    data: {count: 2, manager: 'apt'},
+  }
+  const standard = getRemediation(event, 'standard')
+  const developer = getRemediation(event, 'developer')
+  const pentester = getRemediation(event, 'pentester')
+
+  assert.notEqual(standard.advice, developer.advice)
+  assert.notEqual(developer.advice, pentester.advice)
+  assert.equal(standard.current, developer.current)
+  assert.equal(developer.recommended, pentester.recommended)
+  assert.match(standard.advice, /maintenance window/)
+  assert.match(developer.advice, /staging/)
+  assert.match(pentester.advice, /explicit authorization/)
+})
+
+test('package update guidance excludes zero counts and malformed evidence', () => {
+  for (const data of [
+    {count: 0, manager: 'apt'},
+    {count: -1, manager: 'apt'},
+    {count: '3', manager: 'apt'},
+    {count: 3, manager: 'unknown'},
+    {count: 3, manager: '__proto__'},
+    {manager: 'apt'},
+  ]) {
+    assert.equal(getRemediation({category: 'packages', data}), null)
+  }
+})
+
 test('listening-port guidance rejects incomplete or malformed socket evidence', () => {
   for (const data of [
     {},
