@@ -12,7 +12,7 @@ This @RELEASE_CHANNEL@ makes SecureWatch available as a native Linux package for
 
 ### Install
 
-- Debian, Ubuntu, or Kali: `sudo apt install ./securewatch_@VERSION@_all.deb`
+- Debian, Ubuntu, or Kali: `sudo apt install ./securewatch_@DEB_VERSION@_all.deb`
 - Fedora: `sudo dnf install ./securewatch-@RPM_VERSION@-@RPM_RELEASE@.noarch.rpm`
 - openSUSE Tumbleweed: `sudo zypper install ./securewatch-@RPM_VERSION@-@RPM_RELEASE@.noarch.rpm`
 

@@ -13,11 +13,13 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
   exit 2
 fi
 
+deb_version="$version"
 rpm_release=1
 rpm_version="$version"
 release_channel="stable release"
 if [[ "$version" == *-* ]]; then
   prerelease="${version#*-}"
+  deb_version="${version%%-*}~$prerelease"
   rpm_version="${version%%-*}"
   rpm_release="0.${prerelease//-/.}"
   release_channel="pre-release"
@@ -27,12 +29,13 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 temporary_file="${output_file}.tmp.$$"
 trap 'rm -f -- "$temporary_file"' EXIT
 sed -e "s/@VERSION@/$version/g" \
+  -e "s/@DEB_VERSION@/$deb_version/g" \
   -e "s/@RPM_VERSION@/$rpm_version/g" \
   -e "s/@RPM_RELEASE@/$rpm_release/g" \
   -e "s/@RELEASE_CHANNEL@/$release_channel/g" \
   "$root/packaging/release-notes.md" > "$temporary_file"
 
-if grep -Eq '@(VERSION|RPM_VERSION|RPM_RELEASE|RELEASE_CHANNEL)@' "$temporary_file"; then
+if grep -Eq '@(VERSION|DEB_VERSION|RPM_VERSION|RPM_RELEASE|RELEASE_CHANNEL)@' "$temporary_file"; then
   echo "Release notes contain an unresolved template placeholder." >&2
   exit 1
 fi
