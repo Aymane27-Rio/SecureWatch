@@ -100,6 +100,8 @@ const ACCOUNT_FINDINGS = {
   },
 }
 
+const IPV4_ADDRESS = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/
+
 const INTEGRITY_FINDINGS = new Set([
   'Tracked file changed since baseline',
   'Tracked file is missing',
@@ -118,6 +120,8 @@ export const REMEDIATION_PERSONAS = [
     packageAdvice: 'Ask the system administrator to review the package manager update list and plan a maintenance window. This count alone does not show whether security fixes are included.',
     accountAdvice: 'Ask the system administrator to verify the account owner and purpose. Do not rename, delete, or change account IDs until recovery access is confirmed.',
     integrityAdvice: 'Ask the system administrator to compare the reported change with approved maintenance records. Do not reset an integrity baseline before the change is understood.',
+    authAdvice: 'Ask the system administrator to review surrounding authentication records and check whether the attempts match expected users, services, or addresses. Do not block an address or disable an account from a count alone.',
+    malwareAdvice: 'Ask the system administrator to inspect rkhunter’s detailed log and verify warnings against trusted package and host state. Do not quarantine or delete files based only on a warning count.',
   },
   {
     value: 'developer',
@@ -128,6 +132,8 @@ export const REMEDIATION_PERSONAS = [
     packageAdvice: 'Review package changes, advisories, dependencies, and restart requirements. Validate updates in staging and roll them out through the usual deployment process.',
     accountAdvice: 'Check the system image and provisioning configuration for the account source. Test approved changes outside production and preserve an administrative recovery path.',
     integrityAdvice: 'Compare file changes with source control, package updates, and deployment records. Refresh a baseline only after confirming the host and file state are trusted.',
+    authAdvice: 'Correlate the entries with centralized authentication, VPN, CI, and deployment logs. Check service accounts and automation before changing rate limits, keys, or account policy.',
+    malwareAdvice: 'Correlate warnings with package upgrades, deployment records, and trusted hashes. Verify suspicious files in a known-good environment before removing or quarantining them.',
   },
   {
     value: 'pentester',
@@ -138,6 +144,8 @@ export const REMEDIATION_PERSONAS = [
     packageAdvice: 'Record the package manager and reported update count. The scan does not identify packages or advisories; do not install updates on a target without explicit authorization.',
     accountAdvice: 'Record account evidence only as permitted by the engagement scope. Do not modify or remove accounts unless the target owner explicitly authorizes remediation.',
     integrityAdvice: 'Record the reported paths and change types within the engagement scope. Do not alter files or replace a baseline without explicit authorization.',
+    authAdvice: 'Treat these local counts as partial evidence and correlate only within scope. Do not block sources, test credentials, or change accounts without explicit authorization.',
+    malwareAdvice: 'Record the warning count and collect detailed output only within scope. Do not remove files or modify the target unless remediation is explicitly authorized.',
   },
 ]
 
@@ -272,6 +280,79 @@ export function getRemediation(event, persona = 'standard') {
       recommended,
       context: '',
       advice: audience.integrityAdvice,
+    }
+  }
+
+  if (event?.category === 'auth') {
+    if (typeof event.summary !== 'string') return null
+
+    const sshFailure = /^SSH failed logins from (\d{1,3}(?:\.\d{1,3}){3}): ([1-9]\d*)$/.exec(event.summary)
+    if (sshFailure) {
+      const [, ip, countText] = sshFailure
+      if (
+        typeof data.ip !== 'string'
+        || data.ip !== ip
+        || !IPV4_ADDRESS.test(data.ip)
+        || !Number.isSafeInteger(data.count)
+        || data.count < 1
+        || String(data.count) !== countText
+      ) {
+        return null
+      }
+
+      return {
+        title: 'Review failed SSH authentication',
+        explanation: `SecureWatch counted ${data.count} matching failed-password entries from ${data.ip} in the current authentication log. They show failed attempts, not a successful login; log rotation affects what the scan sees.`,
+        setting: 'SSH authentication log',
+        current: `${data.count} failures from ${data.ip}`,
+        recommended: 'Correlate surrounding failures with successful logins and expected automation before changing rate limits, access controls, or accounts',
+        context: '',
+        advice: audience.authAdvice,
+      }
+    }
+
+    const sudoFailure = /^Sudo authentication failures: ([1-9]\d*)$/.exec(event.summary)
+    if (!sudoFailure) return null
+    const countText = sudoFailure[1]
+    if (
+      !Number.isSafeInteger(data.count)
+      || data.count < 1
+      || String(data.count) !== countText
+    ) {
+      return null
+    }
+
+    return {
+      title: 'Review sudo authentication failures',
+      explanation: `SecureWatch counted ${data.count} sudo authentication failure entries in the current authentication log. This count does not show whether a user later authenticated or which command was run; log rotation affects what the scan sees.`,
+      setting: 'Sudo authentication log',
+      current: `${data.count} failures`,
+      recommended: 'Review surrounding sudo and session records to determine whether the failures were expected or tied to a privileged session',
+      context: '',
+      advice: audience.authAdvice,
+    }
+  }
+
+  if (event?.category === 'malware') {
+    if (typeof event.summary !== 'string') return null
+    const warningMatch = /^rkhunter warnings: ([1-9]\d*)$/.exec(event.summary)
+    if (!warningMatch) return null
+    if (
+      !Number.isSafeInteger(data.warnings)
+      || data.warnings < 1
+      || String(data.warnings) !== warningMatch[1]
+    ) {
+      return null
+    }
+
+    return {
+      title: 'Review rootkit scanner warnings',
+      explanation: `rkhunter reported ${data.warnings} warning(s). A warning count does not confirm a rootkit, and SecureWatch does not include the individual warning names in this event.`,
+      setting: 'rkhunter warnings',
+      current: `${data.warnings} warnings`,
+      recommended: 'Inspect rkhunter’s detailed log and verify each warning against trusted package and host state before changing files',
+      context: '',
+      advice: audience.malwareAdvice,
     }
   }
 

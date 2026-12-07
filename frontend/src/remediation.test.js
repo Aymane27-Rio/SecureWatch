@@ -377,3 +377,91 @@ test('guidance is omitted for clean, unsupported, or incomplete events', () => {
     _data: {setting: '__proto__', current: 'yes', recommended: 'no'},
   }), null)
 })
+
+test('authentication guidance explains failed-login and sudo evidence for each persona', () => {
+  const sshEvent = {
+    category: 'auth',
+    summary: 'SSH failed logins from 192.0.2.20: 5',
+    data: {ip: '192.0.2.20', count: 5},
+  }
+  const standard = getRemediation(sshEvent, 'standard')
+  const developer = getRemediation(sshEvent, 'developer')
+  const pentester = getRemediation(sshEvent, 'pentester')
+
+  assert.equal(standard.setting, 'SSH authentication log')
+  assert.equal(standard.current, '5 failures from 192.0.2.20')
+  assert.match(standard.explanation, /not a successful login/)
+  assert.notEqual(standard.advice, developer.advice)
+  assert.notEqual(developer.advice, pentester.advice)
+  assert.match(standard.advice, /Do not block/)
+  assert.match(developer.advice, /centralized authentication/)
+  assert.match(pentester.advice, /partial evidence/)
+
+  const sudo = getRemediation({
+    category: 'auth',
+    summary: 'Sudo authentication failures: 2',
+    data: {count: 2},
+  })
+  assert.equal(sudo.setting, 'Sudo authentication log')
+  assert.equal(sudo.current, '2 failures')
+  assert.match(sudo.explanation, /which command was run/)
+})
+
+test('authentication guidance rejects malformed or mismatched event evidence', () => {
+  for (const event of [
+    {
+      category: 'auth',
+      summary: 'SSH failed logins from 999.0.0.1: 5',
+      data: {ip: '999.0.0.1', count: 5},
+    },
+    {
+      category: 'auth',
+      summary: 'SSH failed logins from 192.0.2.20: 5',
+      data: {ip: '192.0.2.21', count: 5},
+    },
+    {
+      category: 'auth',
+      summary: 'Sudo authentication failures: 2',
+      data: {count: 3},
+    },
+    {
+      category: 'auth',
+      summary: 'Sudo authentication failures: 0',
+      data: {count: 0},
+    },
+  ]) {
+    assert.equal(getRemediation(event), null)
+  }
+})
+
+test('rkhunter warning guidance describes the count without claiming infection', () => {
+  const event = {
+    category: 'malware',
+    summary: 'rkhunter warnings: 3',
+    data: {warnings: 3},
+  }
+  const standard = getRemediation(event, 'standard')
+  const developer = getRemediation(event, 'developer')
+  const pentester = getRemediation(event, 'pentester')
+
+  assert.equal(standard.setting, 'rkhunter warnings')
+  assert.equal(standard.current, '3 warnings')
+  assert.match(standard.explanation, /does not confirm a rootkit/)
+  assert.match(standard.recommended, /detailed log/)
+  assert.notEqual(standard.advice, developer.advice)
+  assert.notEqual(developer.advice, pentester.advice)
+  assert.match(standard.advice, /Do not quarantine or delete files/)
+  assert.match(developer.advice, /known-good environment/)
+  assert.match(pentester.advice, /explicitly authorized/)
+})
+
+test('rkhunter guidance excludes clean, failed, and mismatched results', () => {
+  for (const [summary, data] of [
+    ['rkhunter warnings: 0', {warnings: 0}],
+    ['rkhunter check failed', {exit_code: 1}],
+    ['rkhunter warnings: 2', {warnings: 3}],
+    ['rkhunter warnings: 1', {warnings: '1'}],
+  ]) {
+    assert.equal(getRemediation({category: 'malware', summary, data}), null)
+  }
+})
