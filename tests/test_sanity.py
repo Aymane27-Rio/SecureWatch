@@ -1225,6 +1225,9 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("opensuse/tumbleweed@sha256:", workflow)
         self.assertIn("fedora:45@sha256:", workflow)
         self.assertIn(
+            "validate_scan_report.py:/tmp/validate_scan_report.py:ro", workflow
+        )
+        self.assertIn(
             'bash /tmp/smoke-test-installed.sh "$SECUREWATCH_RELEASE_VERSION"',
             workflow,
         )
@@ -1240,6 +1243,9 @@ class WorkflowSecurityTests(unittest.TestCase):
         )
         self.assertIn("opensuse/tumbleweed@sha256:", workflow)
         self.assertIn("fedora:45@sha256:", workflow)
+        self.assertIn(
+            "validate_scan_report.py:/tmp/validate_scan_report.py:ro", workflow
+        )
         self.assertIn("packaging/render-release-notes.sh", workflow)
         self.assertIn("@RPM_VERSION@", release_notes)
         self.assertIn("@RPM_RELEASE@", release_notes)
