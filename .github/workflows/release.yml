@@ -27,10 +27,10 @@ jobs:
         run: pip install -r python/requirements.txt -r python/dev-requirements.txt -r webapi/requirements.txt
 
       - name: Lint Python
-        run: flake8 python/ scripts/ webapi/ backend/ tests/ bin/securewatch
+        run: flake8 python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py
 
       - name: Check Python formatting
-        run: black --check python/ scripts/ webapi/ backend/ tests/ bin/securewatch
+        run: black --check python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py
 
       - name: Run Python tests
         run: python -m unittest discover -s tests -v
@@ -138,6 +138,7 @@ jobs:
           docker run --rm --network host \
             --volume "$package_dir:/packages:ro" \
             --volume "$GITHUB_WORKSPACE/packaging/smoke-test-installed.sh:/tmp/smoke-test-installed.sh:ro" \
+            --volume "$GITHUB_WORKSPACE/packaging/validate_scan_report.py:/tmp/validate_scan_report.py:ro" \
             --env SECUREWATCH_RELEASE_VERSION="$version" \
             debian:trixie@sha256:9c6e381421d0f48d1b8133e573f33c185ee16cbf505eda9c4a8a4791b25ea8a6 \
             bash -lc 'apt-get update >/tmp/apt-update.log 2>&1 && deb_file="$(find /packages -maxdepth 1 -type f -name "securewatch_*.deb" -print -quit)" && apt-get install -y --no-install-recommends "$deb_file" >/tmp/apt-install.log 2>&1 && bash /tmp/smoke-test-installed.sh "$SECUREWATCH_RELEASE_VERSION" || { tail -n 80 /tmp/apt-update.log; tail -n 80 /tmp/apt-install.log; exit 1; }'
@@ -162,6 +163,7 @@ jobs:
           docker run --rm -i --network host \
             --volume "$package_dir:/packages:ro" \
             --volume "$GITHUB_WORKSPACE/packaging/smoke-test-installed.sh:/tmp/smoke-test-installed.sh:ro" \
+            --volume "$GITHUB_WORKSPACE/packaging/validate_scan_report.py:/tmp/validate_scan_report.py:ro" \
             --env SECUREWATCH_RELEASE_VERSION="$version" \
             opensuse/tumbleweed@sha256:873ddd8d2a548bbd38c9d8485bd710ab6d17d013cacb38a252005f634b3ab187 \
             bash -s <<'SH'
