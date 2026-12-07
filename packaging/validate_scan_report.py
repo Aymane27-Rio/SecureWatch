@@ -11,9 +11,7 @@ REQUIRED_CATEGORIES = frozenset(
 )
 # Keep these failure labels aligned with the dashboard's coverage classification.
 FAILED_CHECK_SUMMARIES = {
-    "firewall": frozenset(
-        {"nftables ruleset check failed", "UFW status check failed"}
-    ),
+    "firewall": frozenset({"nftables ruleset check failed", "UFW status check failed"}),
     "integrity": frozenset(
         {"AIDE check failed", "File integrity baseline cannot be trusted"}
     ),
@@ -54,7 +52,12 @@ def validate_events(events):
         )
         category_failure = summary in FAILED_CHECK_SUMMARIES.get(category, ())
         if runner_failure or category_failure:
-            failures.append(f"{category}: {summary}")
+            failure = f"{category}: {summary}"
+            data = event.get("data")
+            reason = data.get("reason") if isinstance(data, dict) else None
+            if isinstance(reason, str) and reason:
+                failure = f"{failure} ({reason})"
+            failures.append(failure)
 
     missing = sorted(REQUIRED_CATEGORIES - categories)
     if missing:

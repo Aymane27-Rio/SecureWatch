@@ -99,6 +99,20 @@ class InstalledPackageScanValidationTests(unittest.TestCase):
         }
         self.assertEqual(validator.validate_events(events)["event_count"], len(events))
 
+    def test_includes_failure_reason_in_validation_error(self):
+        events = valid_scan_events()
+        events.append(
+            {
+                "category": "ssh",
+                "severity": 2,
+                "summary": "OpenSSH settings inspection failed",
+                "data": {"reason": "no hostkeys available"},
+            }
+        )
+
+        with self.assertRaisesRegex(ValueError, "no hostkeys available"):
+            validator.validate_events(events)
+
     def test_rejects_malformed_events_and_severities(self):
         events = valid_scan_events()
         events.append({"category": "network", "severity": True, "summary": "bad"})

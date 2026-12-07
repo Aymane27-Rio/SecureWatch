@@ -22,6 +22,13 @@ test "$(stat -c '%a' /var/lib/securewatch)" = 700
 test "$(stat -c '%a' /var/lib/securewatch/logs)" = 700
 test "$(stat -c '%a' /var/lib/securewatch/state)" = 700
 
+# CI images may include sshd without starting it or creating its runtime files.
+# Prepare those files so the audit can inspect the effective SSH configuration.
+if command -v sshd >/dev/null 2>&1; then
+  install -d -m 0755 /run/sshd
+  ssh-keygen -A
+fi
+
 securewatch integrity init --path /etc/hostname
 securewatch integrity verify --strict
 
