@@ -251,6 +251,15 @@ function App() {
     () => [...new Set(events.map((event) => event.category))].sort((a, b) => a.localeCompare(b)),
     [events],
   )
+  const severityCounts = useMemo(
+    () => events.reduce((counts, event) => {
+      const severity = String(event.severity)
+      counts[severity] = (counts[severity] || 0) + 1
+      return counts
+    }, Object.fromEntries(SEVERITIES.map(({value}) => [value, 0]))),
+    [events],
+  )
+  const maxSeverityCount = Math.max(0, ...Object.values(severityCounts))
   const filteredEvents = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
     return comparisonEvents.filter((event) => {
@@ -263,7 +272,7 @@ function App() {
   }, [comparisonEvents, severityFilter, categoryFilter, search])
   const pageCount = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE))
   const visibleEvents = filteredEvents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const highSeverityCount = events.filter((event) => event.severity >= 3).length
+  const highSeverityCount = severityCounts['3'] + severityCounts['4']
 
   useEffect(() => {
     if (page > pageCount) setPage(pageCount)
@@ -355,6 +364,52 @@ function App() {
             <span className="summary-note">{activeReport?.filename || 'No report selected'}</span>
             <span className="summary-icon icon-violet" aria-hidden="true">◷</span>
           </article>
+        </section>
+
+        <section className="severity-overview" aria-labelledby="severity-overview-title">
+          <div className="severity-overview-heading">
+            <div>
+              <div className="section-kicker">FINDINGS BY SEVERITY</div>
+              <h2 id="severity-overview-title">Severity overview</h2>
+            </div>
+            <span className="severity-overview-total">
+              {eventsLoading ? 'Loading scan' : activeReport ? `${events.length} events` : 'Select a scan'}
+            </span>
+          </div>
+          <p className="severity-overview-help">
+            {activeReport
+              ? 'Select a severity to filter the event list. Select it again to clear the filter.'
+              : 'Choose a scan report to see its severity distribution.'}
+          </p>
+          <div className="severity-overview-grid" role="group" aria-label="Filter events by severity">
+            {SEVERITIES.map((severity) => {
+              const count = severityCounts[severity.value] || 0
+              const selected = severityFilter === severity.value
+              const width = maxSeverityCount > 0 ? `${(count / maxSeverityCount) * 100}%` : '0%'
+              return (
+                <button
+                  className={`severity-overview-item${selected ? ' severity-overview-item-selected' : ''}`}
+                  type="button"
+                  key={severity.value}
+                  data-severity={severity.value}
+                  aria-pressed={selected}
+                  disabled={!activeReport || eventsLoading || Boolean(eventsError)}
+                  onClick={() => {
+                    setSeverityFilter((current) => current === severity.value ? 'all' : severity.value)
+                    setPage(1)
+                  }}
+                >
+                  <span className="severity-overview-item-top">
+                    <span>{severity.label}</span>
+                    <strong>{eventsLoading ? '—' : count}</strong>
+                  </span>
+                  <span className="severity-overview-track" aria-hidden="true">
+                    <span className="severity-overview-fill" style={{width}} />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </section>
 
         {coverageVisible && (

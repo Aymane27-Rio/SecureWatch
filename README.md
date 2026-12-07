@@ -9,7 +9,7 @@ SecureWatch is a modular Linux security monitoring toolkit. It runs local checks
 - Scan failures and malformed check output are recorded in reports and called out in the terminal, so incomplete coverage is visible.
 - SSH and sudo anomaly parsing with structured JSON events.
 - HTML reports and a FastAPI service that stores reports and events in SQLite.
-- React dashboard for scan history, reported audit coverage gaps, scan-to-scan finding comparison, severity/category filtering, event details, filtered CSV export, and advisory persona-aware guidance for SSH, account, firewall, listening-port, package-update, and file-integrity findings. Guidance does not change the host. Includes a Prometheus exporter and starter Grafana dashboard.
+- React dashboard for scan history, reported audit coverage gaps, scan-to-scan finding comparison, a severity distribution with one-click filters, severity/category filtering, event details, filtered CSV export, and advisory persona-aware guidance for SSH, account, firewall, listening-port, package-update, and file-integrity findings. Guidance does not change the host. Includes a Prometheus exporter and starter Grafana dashboard.
 - Optional AWS security group audit module.
 
 ## Run with Docker Compose
