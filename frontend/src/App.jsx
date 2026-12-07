@@ -385,7 +385,9 @@ function App() {
             {SEVERITIES.map((severity) => {
               const count = severityCounts[severity.value] || 0
               const selected = severityFilter === severity.value
-              const width = maxSeverityCount > 0 ? `${(count / maxSeverityCount) * 100}%` : '0%'
+              const widthBucket = maxSeverityCount > 0
+                ? Math.round((count / maxSeverityCount) * 20) * 5
+                : 0
               return (
                 <button
                   className={`severity-overview-item${selected ? ' severity-overview-item-selected' : ''}`}
@@ -404,7 +406,7 @@ function App() {
                     <strong>{eventsLoading ? '—' : count}</strong>
                   </span>
                   <span className="severity-overview-track" aria-hidden="true">
-                    <span className="severity-overview-fill" style={{width}} />
+                    <span className={`severity-overview-fill severity-overview-fill-width-${widthBucket}`} />
                   </span>
                 </button>
               )
