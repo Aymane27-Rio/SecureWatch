@@ -7,7 +7,7 @@ from pathlib import Path
 
 # The port audit may emit no event when a host has no listening sockets.
 REQUIRED_CATEGORIES = frozenset(
-    {"accounts", "firewall", "integrity", "malware", "packages", "ssh"}
+    {"accounts", "auth", "firewall", "integrity", "malware", "packages", "ssh"}
 )
 # Keep these failure labels aligned with the dashboard's coverage classification.
 FAILED_CHECK_SUMMARIES = {

@@ -7,6 +7,9 @@ Unreleased are development work and do not declare a stable release.
 
 ### Fixed
 
+- Emit authentication coverage events instead of silently omitting the check when
+  supported log files are absent or no anomalies meet the reporting criteria.
+  Distinguish unavailable sources from read failures in dashboard and package checks.
 - Validate module event fields before aggregation so a malformed JSON object cannot
   break rendering or invalidate ingestion of otherwise valid findings. Keep valid
   events and emit an audit failure for the first invalid event line per module.
