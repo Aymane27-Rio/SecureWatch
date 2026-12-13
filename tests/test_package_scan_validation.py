@@ -21,6 +21,20 @@ def valid_scan_events():
 
 
 class InstalledPackageScanValidationTests(unittest.TestCase):
+    def test_requires_auth_outcome_but_allows_explicit_unavailable_source(self):
+        events = [e for e in valid_scan_events() if e["category"] != "auth"]
+        with self.assertRaisesRegex(ValueError, "auth"):
+            validator.validate_events(events)
+        events.append(
+            {
+                "category": "auth",
+                "severity": 1,
+                "summary": "Authentication log audit unavailable",
+                "data": {"reason": "no_supported_auth_log"},
+            }
+        )
+        self.assertIn("auth", validator.validate_events(events)["categories"])
+
     def test_accepts_findings_and_optional_unavailable_checks(self):
         events = valid_scan_events()
         events.append(

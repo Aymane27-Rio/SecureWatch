@@ -39,3 +39,15 @@ test('recognizes check failures across audit modules', () => {
 
   assert.equal(result.counts.failed, 4)
 })
+
+test('missing authentication logs are unavailable while completed parsing is not a gap', () => {
+  const missing = {category: 'auth', summary: 'Authentication log audit unavailable'}
+  const result = summarizeCoverage([
+    missing,
+    {category: 'auth', summary: 'Authentication log audit completed'},
+    {category: 'auth', summary: 'SSH failed logins from 192.0.2.8: 5'},
+    {category: 'audit', summary: 'Audit check failed: log_parser.py'},
+  ])
+  assert.deepEqual(result.counts, {failed: 1, partial: 0, unavailable: 1})
+  assert.equal(result.issues[0].event, missing)
+})

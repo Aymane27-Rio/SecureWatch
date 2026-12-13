@@ -1,4 +1,5 @@
 const COVERAGE_RULES = {
+  auth: {unavailable: new Set(['Authentication log audit unavailable'])},
   ssh: {
     failed: new Set([
       'OpenSSH settings inspection failed',

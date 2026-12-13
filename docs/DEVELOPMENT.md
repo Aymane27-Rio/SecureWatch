@@ -23,8 +23,9 @@ timer, integrity baselines, optional Compose services, dashboard filtering,
 comparison and persona guidance, and Debian/RPM builds. Implementation alone is
 not evidence that all deployment combinations or upgrades have been validated.
 
-The auth/rkhunter dashboard guidance branch is separate and unmerged at this
-milestone's starting point. It must retain its own review and CI evidence.
+Auth/rkhunter dashboard guidance and module event validation have merged through
+PRs #30 and #31. The maintainer reported passing CI for the module validation PR;
+this does not replace the remaining release qualification gates.
 
 ## Milestones and acceptance criteria
 
@@ -66,9 +67,34 @@ requirements in this document are not claims of completed validation.
 
 Limits: this change does not bound subprocess runtime/output, guarantee complete
 host coverage, inspect every SSH context, or validate external tools' conclusions.
-Empty output is valid for some checks. Missing authentication logs currently emit
-no coverage event. Coverage rules are duplicated across consumers. These need
-separate follow-up work before release qualification.
+Empty output is valid for some checks. Coverage rules are duplicated across
+consumers and need separate follow-up work before release qualification.
+
+## Milestone 2, first increment: authentication log coverage
+
+Problem: absent log files and successful parsing without reportable anomalies
+previously both emitted no events. Consumers could not distinguish those states.
+
+Change: emit `Authentication log audit unavailable` when neither supported source
+exists, and an informational `Authentication log audit completed` after parsing a
+source. Keep existing SSH/sudo findings unchanged. Source lookup skips only
+missing files; permission and read errors continue to become failed runner checks.
+Dashboard coverage recognizes the unavailable event. Native package smoke checks
+require the `auth` category while allowing explicitly unavailable sources.
+
+Acceptance: missing, empty, below-threshold, finding-producing, unreadable, and
+fallback-source fixtures have distinct expected outcomes; reports stay valid and
+private; frontend classification and package validation cover the new outcome.
+
+Compatibility: consumers see an additional informational auth event on successful
+parses and a low-severity event for missing sources. Absence is a coverage gap, not
+an authentication attack. No changes to finding thresholds, imported report rules,
+scan exit codes, or log sources. Completion is limited to the supported patterns
+in the current local file; journald and rotated logs remain outside coverage.
+
+Remaining milestone work: inventory and reconcile coverage outcomes across all
+modules and consumers, including terminal diagnostics. This increment does not
+complete milestone 2 or qualify a stable release.
 
 ## Mandatory release gates
 
