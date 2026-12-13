@@ -23,6 +23,7 @@ mkdir -p \
   "$staging_root/usr/lib/securewatch/modules" \
   "$staging_root/usr/lib/securewatch/python" \
   "$staging_root/usr/share/doc/securewatch" \
+  "$staging_root/usr/share/doc/securewatch/docs" \
   "$staging_root/usr/bin" \
   "$staging_root/usr/lib/systemd/system" \
   "$staging_root/etc/securewatch" \
@@ -37,12 +38,16 @@ install -m 0755 "$root/scripts/securewatch.sh" "$root/scripts/notify.sh" \
   "$staging_root/usr/lib/securewatch/scripts/"
 install -m 0755 "$root/modules/"*.sh "$staging_root/usr/lib/securewatch/modules/"
 install -m 0644 "$root/python/log_parser.py" "$root/python/report_generator.py" \
-  "$root/python/scan_runner.py" "$root/python/file_integrity.py" \
+  "$root/python/scan_runner.py" "$root/python/report_io.py" \
+  "$root/python/file_integrity.py" \
   "$root/python/audit_users.py" "$root/python/ssh_hardening.py" \
   "$root/python/doctor.py" "$root/python/listening_ports.py" \
   "$staging_root/usr/lib/securewatch/python/"
 install -m 0644 "$root/LICENSE" "$staging_root/usr/share/doc/securewatch/LICENSE"
 install -m 0644 "$root/README.md" "$staging_root/usr/share/doc/securewatch/README.md"
+install -m 0644 "$root/CHANGELOG.md" "$staging_root/usr/share/doc/securewatch/CHANGELOG.md"
+install -m 0644 "$root/docs/DEVELOPMENT.md" \
+  "$staging_root/usr/share/doc/securewatch/docs/DEVELOPMENT.md"
 install -m 0644 "$root/packaging/securewatch.conf" \
   "$staging_root/etc/securewatch/securewatch.conf"
 install -m 0644 "$root/systemd/securewatch.service" "$root/systemd/securewatch.timer" \

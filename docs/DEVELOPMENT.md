@@ -1,0 +1,92 @@
+# Development toward 1.0.0
+
+## Current architecture and status
+
+The version file remains `0.5.0-rc.1`. Work on main after that tag is development
+work, not a declaration that the release candidate or 1.0.0 is stable.
+
+| Component | Responsibility and boundary |
+| --- | --- |
+| `bin/securewatch` | CLI dispatch, configuration paths, doctor and integrity commands |
+| `scripts/securewatch.sh` | Locking, private scan artifacts, HTML rendering and optional delivery |
+| `python/scan_runner.py`, `modules/` | Run Linux host checks and aggregate NDJSON events |
+| `python/log_parser.py` | Read current local SSH/sudo authentication logs |
+| `python/report_io.py` | Validate event fields and bound imported report reads |
+| `python/report_generator.py` | Escape event content and generate private HTML reports |
+| `webapi/` | Authenticated API, atomic SQLite ingestion and scan history |
+| `backend/` | Optional authenticated file-backed API |
+| `frontend/src/` | Dashboard, coverage classification, comparison, CSV and advisory guidance |
+| `packaging/`, `.github/workflows/` | Native packages, install checks, CI and draft releases |
+
+Implemented capabilities include Linux CLI scans, private local reports, an opt-in
+timer, integrity baselines, optional Compose services, dashboard filtering,
+comparison and persona guidance, and Debian/RPM builds. Implementation alone is
+not evidence that all deployment combinations or upgrades have been validated.
+
+The auth/rkhunter dashboard guidance branch is separate and unmerged at this
+milestone's starting point. It must retain its own review and CI evidence.
+
+## Milestones and acceptance criteria
+
+| Order | Deliverable | Measurable acceptance criteria |
+| --- | --- | --- |
+| 1 | Reliable module event boundary | Malformed events become explicit failures; valid findings survive; HTML and ingestion accept the result; native payload includes validator; regression checks recorded |
+| 2 | Coverage and error consistency | Inventory module outcomes; reconcile CLI/dashboard/package classification with fixtures for clean, finding, failed, partial and unavailable states; make silent skips visible |
+| 3 | Installation and upgrade lifecycle | Validate fresh install, preserved configuration and state on upgrade, removal, opt-in timer startup/shutdown and package repeatability on the declared distro matrix |
+| 4 | Operator usability and remediation | Verify report/export consistency, keyboard and narrow-screen use, persona guidance and actionable diagnostics; any future host mutation needs explicit authorization, verification and rollback design |
+| 5 | Release qualification | Complete the mandatory gates below against one immutable candidate revision and retain results before tagging 1.0.0 |
+
+Each row is a bounded milestone, not a single combined implementation. Security
+defects and regressions take priority over advancing the plan. Windows/macOS and
+additional cloud integrations need separate platform designs and validation;
+current native support is Linux only.
+
+## Milestone 1 implementation scope
+
+Problem: the runner previously accepted any decoded JSON object. Invalid text or
+severity fields could break downstream HTML generation or cause the API to reject
+the full report. Reproduce with `{"category":123,"severity":true}` as module output.
+
+Change: require the generated event contract documented in README, then reuse the
+shared report validator for field ranges and JSON data checks. Invalid event data
+is excluded; the failure event identifies the module and first affected line
+without copying the rejected payload. Existing nonzero-exit and invalid-JSON
+diagnostics remain in place. The package staging list includes `report_io.py`.
+
+Compatibility: built-in modules already emit the required fields. Custom modules
+emitting incomplete objects, coerced severities, non-object data, or nonfinite
+numbers must correct their output. Import rules for historical reports and the
+scan exit-code behavior are unchanged.
+
+Verification required: runner unit tests, a real subprocess collection fixture,
+HTML and ingestion round trips, orchestration regression tests, Python formatting
+and lint, source package payload/import check, and repeatable Debian builds.
+The implementation report records the commands actually run and their results;
+requirements in this document are not claims of completed validation.
+
+Limits: this change does not bound subprocess runtime/output, guarantee complete
+host coverage, inspect every SSH context, or validate external tools' conclusions.
+Empty output is valid for some checks. Missing authentication logs currently emit
+no coverage event. Coverage rules are duplicated across consumers. These need
+separate follow-up work before release qualification.
+
+## Mandatory release gates
+
+- One candidate revision with no unresolved release-blocking defects and an
+  explicit list of known limitations.
+- Passing mandatory unit, integration, API authentication, dependency and security
+  checks; production dashboard build and documented manual usability checks.
+- Validated CLI and service startup/shutdown, failure reporting, delivery modes,
+  configuration persistence, install/uninstall and upgrade behavior.
+- Repeatable `.deb` and `.rpm` builds with recorded toolchains, checksums, supported
+  distro/Python versions and install-test results. Same-environment repeatability
+  does not establish reproducibility across different toolchains.
+- Reviewed configuration, installation, recovery and feedback documentation;
+  changelog and release notes matching the exact candidate.
+- Tag matches `VERSION`. Validate prereleases before stable tags; do not label a
+  version stable based solely on a green subset of CI.
+
+Use Semantic Versioning. Before 1.0.0, scope each release deliberately, use
+`-alpha.N`, `-beta.N` or `-rc.N` as appropriate, and document compatibility changes.
+After 1.0.0, breaking public-interface changes require a major version increment.
+Tagging and publishing require a separate release decision after evidence review.

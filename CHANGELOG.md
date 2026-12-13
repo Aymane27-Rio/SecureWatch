@@ -1,0 +1,23 @@
+# Changelog
+
+Changes are grouped by release; versions follow Semantic Versioning. Entries under
+Unreleased are development work and do not declare a stable release.
+
+## Unreleased
+
+### Fixed
+
+- Validate module event fields before aggregation so a malformed JSON object cannot
+  break rendering or invalidate ingestion of otherwise valid findings. Keep valid
+  events and emit an audit failure for the first invalid event line per module.
+- Convert excessively nested JSON and oversized integer decoding failures into
+  audit events instead of aborting collection.
+
+### Maintenance
+
+- Include the shared report validator in native package payloads.
+- Document the architecture, incremental milestones, release gates, and limits of
+  the first reliability milestone in `docs/DEVELOPMENT.md`.
+
+The starting version for this log is `0.5.0-rc.1`. Earlier history remains available
+in Git and the published release notes; this log does not reconstruct that history.

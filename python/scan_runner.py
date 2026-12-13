@@ -11,6 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from report_io import validate_events
+
 MODULES = (
     "audit_users.sh",
     "check_ports.sh",
@@ -44,16 +46,35 @@ def parse_module_output(name, output, exit_code, stderr=""):
     """Return valid module events plus an explicit event for failed checks."""
     events = []
     malformed_line = None
+    invalid_event_line = None
     for line_number, line in enumerate(output.splitlines(), start=1):
         if not line.strip():
             continue
         try:
             event = json.loads(line)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):
             malformed_line = malformed_line or line_number
             continue
         if not isinstance(event, dict):
             malformed_line = malformed_line or line_number
+            continue
+        try:
+            # Producers have a stricter contract than historical imported reports.
+            if (
+                any(
+                    not isinstance(event.get(field), str)
+                    for field in ("ts", "host", "category", "summary")
+                )
+                or not event["category"]
+            ):
+                raise ValueError("missing or invalid event text fields")
+            if type(event.get("severity")) is not int:
+                raise ValueError("severity must be an integer")
+            if not isinstance(event.get("data"), dict):
+                raise ValueError("data must be an object")
+            validate_events([event])
+        except (ValueError, TypeError, RecursionError):
+            invalid_event_line = invalid_event_line or line_number
             continue
         events.append(event)
 
@@ -67,6 +88,10 @@ def parse_module_output(name, output, exit_code, stderr=""):
                 exit_code if exit_code != 0 else None,
                 stderr,
             )
+        )
+    if invalid_event_line is not None:
+        events.append(
+            _failure_event(name, f"invalid_event_on_line_{invalid_event_line}")
         )
     return events
 
