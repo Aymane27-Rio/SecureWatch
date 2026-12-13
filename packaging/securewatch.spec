@@ -24,6 +24,8 @@ cp -a %{securewatch_payload}/. %{buildroot}/
 %config(noreplace) /etc/securewatch/securewatch.conf
 %license /usr/share/doc/securewatch/LICENSE
 %doc /usr/share/doc/securewatch/README.md
+%doc /usr/share/doc/securewatch/CHANGELOG.md
+%doc /usr/share/doc/securewatch/docs
 /usr/bin/securewatch
 /usr/lib/securewatch/VERSION
 /usr/lib/securewatch/bin/securewatch

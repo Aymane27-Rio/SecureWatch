@@ -960,7 +960,10 @@ class ShellScriptTests(unittest.TestCase):
                 "ssh_hardening.sh",
             )
             for module_name in module_names:
-                module_body = 'printf \'{"severity":0,"category":"test"}\\n\'\n'
+                module_body = (
+                    'printf \'{"ts":"2026-01-01T00:00:00Z","host":"test-host",'
+                    '"severity":0,"category":"test","summary":"Test finding","data":{}}\\n\'\n'
+                )
                 if module_name == "check_ports.sh":
                     module_body += "printf 'simulated module failure\\n' >&2\nexit 7\n"
                 (root / "modules" / module_name).write_text(
@@ -976,6 +979,10 @@ class ShellScriptTests(unittest.TestCase):
             )
             (root / "python" / "scan_runner.py").write_text(
                 (ROOT / "python" / "scan_runner.py").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            (root / "python" / "report_io.py").write_text(
+                (ROOT / "python" / "report_io.py").read_text(encoding="utf-8"),
                 encoding="utf-8",
             )
             (root / "python" / "report_generator.py").write_text(
