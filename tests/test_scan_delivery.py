@@ -12,6 +12,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class ScanDeliveryTests(unittest.TestCase):
     def test_no_delivery_keeps_reports_and_skips_notification_and_ingestion(self):
+        self.exercise_delivery(renderer_failure=False)
+
+    def test_renderer_failure_keeps_json_and_preserves_delivery_controls(self):
+        self.exercise_delivery(renderer_failure=True)
+
+    def exercise_delivery(self, renderer_failure):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             for directory in ("scripts", "config", "python", "bin"):
@@ -44,8 +50,11 @@ class ScanDeliveryTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "python" / "report_generator.py").write_text(
-                "import sys\n"
+                "import os, sys\n"
                 "from pathlib import Path\n"
+                "if os.environ['RENDERER_FAILURE'] == '1':\n"
+                "    print('simulated render failure', file=sys.stderr)\n"
+                "    raise SystemExit(23)\n"
                 "Path(sys.argv[sys.argv.index('--out') + 1]).write_text('report')\n",
                 encoding="utf-8",
             )
@@ -68,6 +77,7 @@ class ScanDeliveryTests(unittest.TestCase):
                 "NOTIFY_LOG": str(notify_log),
                 "CURL_LOG": str(curl_log),
                 "DELIVERY_MODE_LOG": str(delivery_mode_log),
+                "RENDERER_FAILURE": "1" if renderer_failure else "0",
                 "WEBAPI_INGEST_URL": "https://api.example.invalid/ingest",
                 "WEBAPI_API_KEY": "a" * 64,
                 "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
@@ -105,17 +115,26 @@ class ScanDeliveryTests(unittest.TestCase):
                 check=False,
                 text=True,
             )
-            self.assertEqual(local.returncode, 0, local.stderr)
+            self.assertEqual(
+                local.returncode, 1 if renderer_failure else 0, local.stderr
+            )
             self.assertIn("Critical findings: 1", local.stdout)
             self.assertIn("Mail, webhook, and API delivery skipped", local.stdout)
             self.assertIn("Audit checks failed: 1", local.stdout)
             self.assertIn("Partial audit coverage: 1", local.stdout)
             self.assertIn("Unavailable audit checks: 1", local.stdout)
             self.assertEqual(len(list((root / "logs").glob("events_*.json"))), 1)
-            self.assertEqual(len(list((root / "reports").glob("report_*.html"))), 1)
+            self.assertEqual(
+                len(list((root / "reports").glob("report_*.html"))),
+                0 if renderer_failure else 1,
+            )
             self.assertFalse(notify_log.exists())
             self.assertFalse(curl_log.exists())
             self.assertEqual(delivery_mode_log.read_text(encoding="utf-8"), "1")
+            if renderer_failure:
+                self.assertIn("HTML report generation failed", local.stderr)
+                self.assertIn("JSON scan retained at", local.stderr)
+                self.assertNotIn("SecureWatch run complete.", local.stdout)
 
             normal = subprocess.run(
                 ["bash", str(script)],
@@ -125,10 +144,13 @@ class ScanDeliveryTests(unittest.TestCase):
                 check=False,
                 text=True,
             )
-            self.assertEqual(normal.returncode, 0, normal.stderr)
+            self.assertEqual(
+                normal.returncode, 1 if renderer_failure else 0, normal.stderr
+            )
             self.assertEqual(notify_log.read_text(encoding="utf-8"), "called\n")
             self.assertEqual(curl_log.read_text(encoding="utf-8"), "called\n")
             self.assertEqual(delivery_mode_log.read_text(encoding="utf-8"), "0")
+            self.assertEqual(len(list((root / "logs").glob("events_*.json"))), 2)
 
 
 if __name__ == "__main__":

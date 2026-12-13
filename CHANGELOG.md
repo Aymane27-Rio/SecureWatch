@@ -7,6 +7,12 @@ Unreleased are development work and do not declare a stable release.
 
 ### Fixed
 
+- Report HTML generation failures through scan exit status and diagnostics while
+  retaining JSON results and configured delivery behavior. Support a bare output
+  filename in the standalone renderer.
+- Publish private HTML reports atomically, preserving existing reports on failure
+  and replacing destination links without overwriting their targets. Validate
+  renderer input with the existing ingestion schema and normalize historical null text.
 - Classify account read/parse limits and SSH total-time-budget failures as audit
   coverage gaps. Terminal diagnostics now include module-reported failures,
   partial audits, and unavailable checks.

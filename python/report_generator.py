@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 import argparse, json, os, datetime, html
+import sys
+import tempfile
+from pathlib import Path
+
+from report_io import validate_events
 
 
 def load_events(path):
@@ -14,16 +19,17 @@ def severity_tag(sev):
 
 
 def render_html(events, out_path):
+    events = validate_events(events)
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     rows = []
     for e in events:
         rows.append(
             "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td><pre style='white-space:pre-wrap'>{}</pre></td></tr>".format(
-                html.escape(e.get("ts", "")),
-                html.escape(e.get("host", "")),
-                html.escape(e.get("category", "")),
+                html.escape(e.get("ts") or ""),
+                html.escape(e.get("host") or ""),
+                html.escape(e.get("category") or ""),
                 html.escape(severity_tag(int(e.get("severity", 0)))),
-                html.escape(e.get("summary", "")),
+                html.escape(e.get("summary") or ""),
                 html.escape(json.dumps(e.get("data", {}), indent=2)),
             )
         )
@@ -50,22 +56,43 @@ th{{background:#f5f5f5; text-align:left}}
 </tbody>
 </table>
 </body></html>""".format(now=now, table=table)
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write(content)
-    os.chmod(out_path, 0o600)
+    out_path = Path(out_path)
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=out_path.parent,
+            prefix=f".{out_path.name}.",
+            delete=False,
+        ) as report:
+            temporary_path = Path(report.name)
+            report.write(content)
+            report.flush()
+            os.fsync(report.fileno())
+            os.fchmod(report.fileno(), 0o600)
+        os.replace(temporary_path, out_path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", default=None)
-    args = ap.parse_args()
-    events = load_events(args.input)
-    out = args.out or "data/reports/report.html"
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    render_html(events, out)
+    args = ap.parse_args(argv)
+    out = Path(args.out or "data/reports/report.html")
+    try:
+        events = load_events(args.input)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        render_html(events, out)
+    except (OSError, ValueError, TypeError, RecursionError) as error:
+        print(f"securewatch report: {error}", file=sys.stderr)
+        return 1
     print(f"Wrote HTML report to {out}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
