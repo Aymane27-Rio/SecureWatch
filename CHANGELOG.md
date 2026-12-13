@@ -7,6 +7,9 @@ Unreleased are development work and do not declare a stable release.
 
 ### Fixed
 
+- Classify account read/parse limits and SSH total-time-budget failures as audit
+  coverage gaps. Terminal diagnostics now include module-reported failures,
+  partial audits, and unavailable checks.
 - Emit authentication coverage events instead of silently omitting the check when
   supported log files are absent or no anomalies meet the reporting criteria.
   Distinguish unavailable sources from read failures in dashboard and package checks.
@@ -18,6 +21,8 @@ Unreleased are development work and do not declare a stable release.
 
 ### Maintenance
 
+- Use a shared coverage registry for terminal diagnostics, dashboard classification,
+  and package acceptance checks; ship the registry and classifier in native packages.
 - Include the shared report validator in native package payloads.
 - Document the architecture, incremental milestones, release gates, and limits of
   the first reliability milestone in `docs/DEVELOPMENT.md`.

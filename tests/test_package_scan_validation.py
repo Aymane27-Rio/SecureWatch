@@ -21,6 +21,28 @@ def valid_scan_events():
 
 
 class InstalledPackageScanValidationTests(unittest.TestCase):
+    def test_rejects_account_read_and_ssh_budget_failures(self):
+        for category, summary in (
+            ("accounts", "Account database could not be read"),
+            ("ssh", "OpenSSH context inspection exceeded its time budget"),
+        ):
+            with self.subTest(category=category):
+                events = valid_scan_events() + [
+                    {"category": category, "severity": 2, "summary": summary}
+                ]
+                with self.assertRaisesRegex(ValueError, summary):
+                    validator.validate_events(events)
+
+    def test_partial_account_checks_do_not_change_package_acceptance_policy(self):
+        events = valid_scan_events() + [
+            {
+                "category": "accounts",
+                "severity": 2,
+                "summary": "Account database contains invalid entries",
+            }
+        ]
+        validator.validate_events(events)
+
     def test_requires_auth_outcome_but_allows_explicit_unavailable_source(self):
         events = [e for e in valid_scan_events() if e["category"] != "auth"]
         with self.assertRaisesRegex(ValueError, "auth"):

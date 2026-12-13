@@ -985,6 +985,11 @@ class ShellScriptTests(unittest.TestCase):
                 (ROOT / "python" / "report_io.py").read_text(encoding="utf-8"),
                 encoding="utf-8",
             )
+            for name, source in (
+                ("audit_coverage.py", ROOT / "python/audit_coverage.py"),
+                ("coverage-rules.json", ROOT / "frontend/src/coverage-rules.json"),
+            ):
+                (root / "python" / name).write_text(source.read_text(encoding="utf-8"))
             (root / "python" / "report_generator.py").write_text(
                 "import sys\n"
                 "out = sys.argv[sys.argv.index('--out') + 1]\n"

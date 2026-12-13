@@ -5,22 +5,20 @@ import json
 import sys
 from pathlib import Path
 
+# Smoke helpers may be mounted under /tmp beside a freshly installed package.
+source_python = Path(__file__).resolve().parents[1] / "python"
+sys.path.insert(
+    0,
+    str(
+        source_python if source_python.is_dir() else Path("/usr/lib/securewatch/python")
+    ),
+)
+from audit_coverage import coverage_status  # noqa: E402
+
 # The port audit may emit no event when a host has no listening sockets.
 REQUIRED_CATEGORIES = frozenset(
     {"accounts", "auth", "firewall", "integrity", "malware", "packages", "ssh"}
 )
-# Keep these failure labels aligned with the dashboard's coverage classification.
-FAILED_CHECK_SUMMARIES = {
-    "firewall": frozenset({"nftables ruleset check failed", "UFW status check failed"}),
-    "integrity": frozenset(
-        {"AIDE check failed", "File integrity baseline cannot be trusted"}
-    ),
-    "malware": frozenset({"rkhunter check failed"}),
-    "packages": frozenset({"Package update check failed"}),
-    "ssh": frozenset(
-        {"OpenSSH settings inspection failed", "OpenSSH context inspection timed out"}
-    ),
-}
 
 
 def validate_events(events):
@@ -47,11 +45,7 @@ def validate_events(events):
             raise ValueError(f"scan event {index} has no valid summary")
 
         categories.add(category)
-        runner_failure = category == "audit" and summary.startswith(
-            "Audit check failed:"
-        )
-        category_failure = summary in FAILED_CHECK_SUMMARIES.get(category, ())
-        if runner_failure or category_failure:
+        if coverage_status(event) == "failed":
             failure = f"{category}: {summary}"
             data = event.get("data")
             reason = data.get("reason") if isinstance(data, dict) else None

@@ -77,26 +77,7 @@ if command -v python3 >/dev/null 2>&1; then
 fi
 
 # Report incomplete checks to the interactive operator as well as in the report.
-audit_failure_count=$(python3 - "$out_json" <<'PY'
-import json
-import sys
-
-with open(sys.argv[1], encoding="utf-8") as report:
-    events = json.load(report)
-print(
-    sum(
-        1
-        for event in events
-        if isinstance(event, dict)
-        and event.get("category") == "audit"
-        and str(event.get("summary", "")).startswith("Audit check failed:")
-    )
-)
-PY
-)
-if [ "$audit_failure_count" -gt 0 ]; then
-  echo "[!] Audit checks failed: $audit_failure_count; review $out_json"
-fi
+python3 "$ROOT/python/audit_coverage.py" "$out_json"
 
 # Alert on critical findings (severity >= 3)
 critical_count=$(python3 - "$out_json" <<'PY'

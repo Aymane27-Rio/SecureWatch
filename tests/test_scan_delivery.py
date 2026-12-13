@@ -1,6 +1,7 @@
 """Check that local-report scans keep reports without dispatching alerts or ingestion."""
 
 import os
+import json
 import subprocess
 import tempfile
 import unittest
@@ -15,6 +16,11 @@ class ScanDeliveryTests(unittest.TestCase):
             root = Path(temporary_directory)
             for directory in ("scripts", "config", "python", "bin"):
                 (root / directory).mkdir()
+            for name, source in (
+                ("audit_coverage.py", ROOT / "python/audit_coverage.py"),
+                ("coverage-rules.json", ROOT / "frontend/src/coverage-rules.json"),
+            ):
+                (root / "python" / name).write_text(source.read_text(encoding="utf-8"))
 
             script = root / "scripts" / "securewatch.sh"
             script.write_text(
@@ -34,8 +40,7 @@ class ScanDeliveryTests(unittest.TestCase):
                 "Path(os.environ['DELIVERY_MODE_LOG']).write_text("
                 "os.environ.get('SECUREWATCH_NO_DELIVERY', 'missing'))\n"
                 "output = Path(sys.argv[sys.argv.index('--output') + 1])\n"
-                "output.write_text(json.dumps([{'category': 'test', 'severity': 3, "
-                "'summary': 'simulated critical finding', 'data': {}}]))\n",
+                "output.write_text(os.environ['SCAN_EVENTS'])\n",
                 encoding="utf-8",
             )
             (root / "python" / "report_generator.py").write_text(
@@ -66,6 +71,30 @@ class ScanDeliveryTests(unittest.TestCase):
                 "WEBAPI_INGEST_URL": "https://api.example.invalid/ingest",
                 "WEBAPI_API_KEY": "a" * 64,
                 "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
+                "SCAN_EVENTS": json.dumps(
+                    [
+                        {
+                            "category": "test",
+                            "severity": 3,
+                            "summary": "simulated critical finding",
+                        },
+                        {
+                            "category": "ssh",
+                            "severity": 2,
+                            "summary": "OpenSSH context inspection exceeded its time budget",
+                        },
+                        {
+                            "category": "accounts",
+                            "severity": 2,
+                            "summary": "Account database contains invalid entries",
+                        },
+                        {
+                            "category": "auth",
+                            "severity": 1,
+                            "summary": "Authentication log audit unavailable",
+                        },
+                    ]
+                ),
             }
 
             local = subprocess.run(
@@ -79,6 +108,9 @@ class ScanDeliveryTests(unittest.TestCase):
             self.assertEqual(local.returncode, 0, local.stderr)
             self.assertIn("Critical findings: 1", local.stdout)
             self.assertIn("Mail, webhook, and API delivery skipped", local.stdout)
+            self.assertIn("Audit checks failed: 1", local.stdout)
+            self.assertIn("Partial audit coverage: 1", local.stdout)
+            self.assertIn("Unavailable audit checks: 1", local.stdout)
             self.assertEqual(len(list((root / "logs").glob("events_*.json"))), 1)
             self.assertEqual(len(list((root / "reports").glob("report_*.html"))), 1)
             self.assertFalse(notify_log.exists())
