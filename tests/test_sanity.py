@@ -1215,6 +1215,14 @@ class ContainerImagePolicyTests(unittest.TestCase):
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_debian_lifecycle_job_sets_disposable_test_authorization(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        debian_job = workflow.split("  debian-package:\n", 1)[1].split(
+            "  ubuntu-package:\n", 1
+        )[0]
+        self.assertIn('SECUREWATCH_DISPOSABLE_TEST: "1"', debian_job)
+        self.assertIn('bash packaging/test-deb-lifecycle.sh "$deb_file"', debian_job)
+
     def test_ci_runs_on_standard_feature_branch_pushes(self):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(
             encoding="utf-8"
@@ -1265,6 +1273,17 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("sudo zypper install", release_notes)
         self.assertIn("--allow-unsigned-rpm", workflow)
         self.assertNotIn("--no-gpg-checks", workflow)
+
+    def test_release_runs_debian_lifecycle_in_a_disposable_container(self):
+        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        debian_step = workflow.split("Build and install-test the Debian package", 1)[
+            1
+        ].split("Build and install-test the Fedora RPM", 1)[0]
+        self.assertIn('--volume "$GITHUB_WORKSPACE:/workspace:ro"', debian_step)
+        self.assertIn("--env SECUREWATCH_DISPOSABLE_TEST=1", debian_step)
+        self.assertIn(
+            'bash /workspace/packaging/test-deb-lifecycle.sh "$deb_file"', debian_step
+        )
 
     def test_release_note_renderer_formats_stable_and_prerelease_assets(self):
         with tempfile.TemporaryDirectory() as temp:

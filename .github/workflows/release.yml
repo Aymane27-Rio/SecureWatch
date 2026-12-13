@@ -27,10 +27,10 @@ jobs:
         run: pip install -r python/requirements.txt -r python/dev-requirements.txt -r webapi/requirements.txt
 
       - name: Lint Python
-        run: flake8 python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py
+        run: flake8 python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py packaging/lifecycle_state.py
 
       - name: Check Python formatting
-        run: black --check python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py
+        run: black --check python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py packaging/lifecycle_state.py
 
       - name: Run Python tests
         run: python -m unittest discover -s tests -v
@@ -141,12 +141,14 @@ jobs:
           mkdir -p "$package_dir"
           bash packaging/build-deb.sh "$version" "$package_dir"
           docker run --rm --network host \
+            --volume "$GITHUB_WORKSPACE:/workspace:ro" \
             --volume "$package_dir:/packages:ro" \
             --volume "$GITHUB_WORKSPACE/packaging/smoke-test-installed.sh:/tmp/smoke-test-installed.sh:ro" \
             --volume "$GITHUB_WORKSPACE/packaging/validate_scan_report.py:/tmp/validate_scan_report.py:ro" \
             --env SECUREWATCH_RELEASE_VERSION="$version" \
+            --env SECUREWATCH_DISPOSABLE_TEST=1 \
             debian:trixie@sha256:9c6e381421d0f48d1b8133e573f33c185ee16cbf505eda9c4a8a4791b25ea8a6 \
-            bash -lc 'apt-get update >/tmp/apt-update.log 2>&1 && deb_file="$(find /packages -maxdepth 1 -type f -name "securewatch_*.deb" -print -quit)" && apt-get install -y --no-install-recommends "$deb_file" >/tmp/apt-install.log 2>&1 && bash /tmp/smoke-test-installed.sh "$SECUREWATCH_RELEASE_VERSION" || { tail -n 80 /tmp/apt-update.log; tail -n 80 /tmp/apt-install.log; exit 1; }'
+            bash -lc 'apt-get update >/tmp/apt-update.log 2>&1 && deb_file="$(find /packages -maxdepth 1 -type f -name "securewatch_*.deb" -print -quit)" && apt-get install -y --no-install-recommends "$deb_file" >/tmp/apt-install.log 2>&1 && bash /tmp/smoke-test-installed.sh "$SECUREWATCH_RELEASE_VERSION" && bash /workspace/packaging/test-deb-lifecycle.sh "$deb_file" || { tail -n 80 /tmp/apt-update.log; tail -n 80 /tmp/apt-install.log; exit 1; }'
 
       - name: Build and install-test the Fedora RPM
         env:

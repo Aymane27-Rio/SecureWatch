@@ -27,6 +27,10 @@ Unreleased are development work and do not declare a stable release.
 
 ### Maintenance
 
+- Automate Debian upgrade/removal/reinstallation preservation checks in CI and
+  release containers, including hashes, ownership, permissions and dpkg states.
+  Require explicit disposable-container authorization for the lifecycle helper.
+- Run installed-package smoke scans with `--no-delivery`.
 - Record the maintainer's 2026-12-13 Kali package lifecycle validation, its coverage
   gaps and limits, and acceptance criteria for automated Debian preservation checks.
 - Use a shared coverage registry for terminal diagnostics, dashboard classification,
