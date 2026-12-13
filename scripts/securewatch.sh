@@ -67,13 +67,16 @@ if [[ "$EUID" -eq 0 && -f "$out_json" ]]; then
   chown --reference="$LOG_DIR" -- "$out_json"
 fi
 
-# render HTML report
-if command -v python3 >/dev/null 2>&1; then
-  report_file="$REPORT_DIR/report_${run_id}.html"
-  python3 "$ROOT/python/report_generator.py" --input "$out_json" --out "$report_file" || true
+# Render HTML while retaining JSON and alert delivery if rendering fails.
+report_failed=false
+report_file="$REPORT_DIR/report_${run_id}.html"
+if python3 "$ROOT/python/report_generator.py" --input "$out_json" --out "$report_file"; then
   if [[ "$EUID" -eq 0 && -f "$report_file" ]]; then
     chown --reference="$REPORT_DIR" -- "$report_file"
   fi
+else
+  report_failed=true
+  echo "[!] HTML report generation failed; JSON scan retained at $out_json" >&2
 fi
 
 # Report incomplete checks to the interactive operator as well as in the report.
@@ -114,4 +117,8 @@ if [[ "$no_delivery" == true ]]; then
   echo "[*] Mail, webhook, and API delivery skipped."
 fi
 
+if [[ "$report_failed" == true ]]; then
+  echo "[!] SecureWatch run finished with HTML report errors; retry with 'securewatch report --input PATH'." >&2
+  exit 1
+fi
 echo "[*] SecureWatch run complete."

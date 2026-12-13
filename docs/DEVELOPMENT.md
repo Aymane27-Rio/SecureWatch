@@ -135,9 +135,44 @@ Node.js 24 matches the dashboard CI environment and supports the JSON import.
 
 Limits: matching is based on explicit summary labels, with a prefix rule for
 runner failures. New module outcomes must update the registry and tests. No gap
-event is not proof of exhaustive coverage. General subprocess resource limits,
-HTML generation error handling, and installation/upgrade qualification remain
-separate reliability work.
+event is not proof of exhaustive coverage. General subprocess resource limits
+and installation/upgrade qualification remain separate reliability work.
+
+## Reliability follow-up: HTML report failures
+
+Problem: the scan suppressed renderer errors and printed success even when HTML
+generation failed. The renderer truncated its destination directly and only
+restricted permissions after writing. A bare standalone output filename also
+failed because its parent directory was an empty string.
+
+Change: build HTML from events validated by the existing ingestion schema, then
+write a mode-0600 temporary file beside the destination, flush and fsync it, and
+publish with `os.replace`. Remove temporary files on failure. Normalize historical
+null text for HTML escaping. The renderer returns a clear error and nonzero status
+for malformed input and filesystem failures. Use `Path.parent` for bare filenames.
+
+The orchestrator records rendering failure, retains JSON, continues coverage
+diagnostics and configured alert/API delivery, and exits 1 after that work. It
+preserves `--no-delivery` and does not emit the normal completion message on this
+failure path. Rendering problems are operational errors, not security findings.
+
+Acceptance: prior output survives validation, write, and replacement errors;
+temporary files are private and cleaned after handled errors; symlink/hardlink
+targets are not overwritten; escaped content and historical input remain supported;
+public report CLI propagates errors; scan integration verifies JSON retention,
+nonzero status, delivery controls, and lock release across subsequent runs.
+
+Compatibility: HTML failure now makes `scan` exit 1. Successful scans retain their
+existing behavior. The renderer applies ingestion's 100,000-event limit and field
+validation. Atomic replacement creates a new inode owned by the rendering account,
+not the old inode owner; scans restore report-directory ownership when root.
+Destination links are replaced. Existing referenced files retain their content.
+
+Limits: HTML generation still builds its content in memory, and input loading is
+not byte-bounded here. Uncatchable termination can leave a private temporary file.
+Atomic replacement is not a guarantee of directory durability across power loss.
+Delivery failure handling, general module resource limits, and install/upgrade
+qualification remain separate increments. Version remains `0.5.0-rc.1`.
 
 ## Mandatory release gates
 
