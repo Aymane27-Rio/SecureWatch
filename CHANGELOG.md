@@ -27,6 +27,8 @@ Unreleased are development work and do not declare a stable release.
 
 ### Maintenance
 
+- Record the maintainer's 2026-12-13 Kali package lifecycle validation, its coverage
+  gaps and limits, and acceptance criteria for automated Debian preservation checks.
 - Use a shared coverage registry for terminal diagnostics, dashboard classification,
   and package acceptance checks; ship the registry and classifier in native packages.
 - Include the shared report validator in native package payloads.

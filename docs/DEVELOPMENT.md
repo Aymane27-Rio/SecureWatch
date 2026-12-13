@@ -174,6 +174,89 @@ Atomic replacement is not a guarantee of directory durability across power loss.
 Delivery failure handling, general module resource limits, and install/upgrade
 qualification remain separate increments. Version remains `0.5.0-rc.1`.
 
+## Milestone 3 evidence: Kali lifecycle validation, 2026-12-13
+
+Provenance: the maintainer ran these checks on their Kali host and supplied the
+terminal results during the guided validation. This record summarizes those
+results; it is not a new automated test run. Private reports, configuration
+contents, baseline contents and backup archives are not included here.
+
+| Item | Observed value |
+| --- | --- |
+| Host | Kali GNU/Linux Rolling, systemd as PID 1 |
+| Python | 3.14.10 |
+| Tested source | `b09f5571360638d96edcea44c5dc16d6d76ee00f` (PR #34) |
+| Initial installed package | `0.5.0~rc.1`; original build revision not recorded |
+| Local validation packages | `0.5.0~rc.1.validation.1` and `0.5.0~rc.1.validation.2`, architecture `all` |
+
+Both validation packages were built from the same tested source using the version
+argument to `packaging/build-deb.sh`. Repository `VERSION` remained `0.5.0-rc.1`.
+The second upgrade exercises a higher package version with unchanged application
+code; it does not demonstrate a migration between different database schemas.
+These are local validation artifacts, not published releases.
+
+### Observed results
+
+| Check | Evidence and result |
+| --- | --- |
+| Debian repeat build | Two builds of validation.1 compared byte-for-byte equal. SHA-256: `41e87291a5879c9b38268b18940cff5f2298ff8f5d0da02b53fedb992e590fa0` |
+| First upgrade | Installed `0.5.0~rc.1` upgraded to validation.1. A custom configuration comment and all files recorded in the pre-upgrade checksum manifest survived unchanged |
+| Second upgrade | validation.1 upgraded to validation.2; checksum verification included reports created after the first upgrade and passed |
+| CLI readiness and integrity | Doctor reported READY. Strict built-in integrity verification reported six unchanged tracked files before and after the package lifecycle |
+| Scan and report | `scan --no-delivery` completed with exit 0, JSON and HTML outputs, and explicit delivery suppression. Separate HTML regeneration retained the AIDE/auth coverage-gap messages |
+| Manual systemd service | A temporary runtime ExecStart override selected `scan --no-delivery`. Service start returned 0, `Result=success`, `ExecMainStatus=0`; the oneshot returned to inactive/dead |
+| Actual timer trigger | A temporary 10-second `OnActiveSec` schedule triggered the same service. Trigger and service start timestamps matched; the run completed successfully with delivery skipped |
+| Runtime cleanup | Test overrides were removed. Service command returned to `securewatch scan`; timer calendar returned to `*-*-* *:00:00` with `Persistent=yes`. Both units were disabled/inactive, with no drop-ins |
+| Package removal | `apt-get remove securewatch` removed the CLI and unit files. dpkg reported `deinstall ok config-files`; retained configuration/data checksums passed |
+| Reinstallation | Reinstalled validation.2. dpkg reported `install ok installed`; readiness, strict integrity and the full pre-removal checksum manifest passed. Units were loaded but disabled/inactive |
+| Permissions | Inspected JSON/HTML artifacts and the baseline were `0600`; data directories were `0700`; configuration was `0644`. Observed ownership was root:root, including after reinstallation for the configuration, directories and baseline |
+
+The manual service run took about 5 minutes 9 seconds and the timer-triggered run
+about 5 minutes 12 seconds, largely due to rkhunter. These are observations from
+this host, not performance guarantees. The timer test used a single short trigger;
+the restored hourly calendar was inspected but not observed firing at the hour.
+
+### Coverage gaps and scope limits
+
+- AIDE exited 18 because its configured input database `/var/lib/aide/aide.db`
+  did not exist. The failed-audit classification was confirmed by running AIDE
+  directly. AIDE's database was not initialized during validation.
+- Neither supported authentication log was present. The scan reported
+  `Authentication log audit unavailable`; journald parsing remains outside scope.
+- A successful scan exit demonstrated orchestration and HTML generation. The
+  reported audit gaps remain unresolved host coverage, not clean audit results.
+- This host began with an installed package. Reinstallation with retained state
+  does not establish a pristine installation. No host reboot/boot-time enablement,
+  purge, backup restoration, or RPM-host lifecycle test was performed here.
+- Private backups were created and their archive listings checked. This is not a
+  tested recovery procedure, and the checksum manifests check contents rather
+  than every file's ownership, ACLs or extended attributes.
+
+Final host state: validation.2 installed; the harmless configuration marker and
+private backups retained; systemd units disabled/inactive with test drop-ins
+removed. This evidence advances milestone 3 on Kali; it does not complete the
+full distro matrix or declare any version stable.
+
+### Next bounded increment: automate Debian lifecycle preservation
+
+Extend the existing disposable Debian CI job, which already builds twice, installs,
+scans and removes the package. Acceptance criteria for the follow-up PR:
+
+1. Create a configuration comment, fixture integrity baseline and scan/report
+   artifacts in the disposable environment, using `--no-delivery` for scans.
+2. Record content hashes, ownership and permissions before an upgrade to a
+   distinctly higher local package version; assert version ordering explicitly.
+3. Verify preservation after upgrade, removal and reinstallation, including the
+   expected dpkg states and removal/restoration of CLI and unit files.
+4. Fail the CI job on unexpected file changes, missing artifacts, permission or
+   ownership changes, or incorrect installed versions. Retain useful diagnostics.
+5. Keep systemd trigger testing as explicit host/VM evidence where systemd is PID 1;
+   a standard package container cannot establish that behavior by itself.
+
+These are planned acceptance criteria, not implemented automation. After this
+increment, review the remaining release gates before preparing a new release
+candidate. This documentation change does not bump or publish a version.
+
 ## Mandatory release gates
 
 - One candidate revision with no unresolved release-blocking defects and an
