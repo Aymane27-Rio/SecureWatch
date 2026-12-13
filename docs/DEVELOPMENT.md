@@ -278,6 +278,41 @@ schedule claims remain limited to the explicit host evidence above. Lifecycle
 coverage is Debian-only in this increment; other distro lifecycles and the remaining
 release gates still need review before a new release candidate is prepared.
 
+## Reliability follow-up: delivery failure reporting
+
+Problem: notification and API transport errors were ignored with `|| true`, so a
+scan could print full success after delivery failed. A webhook set only in the
+sourced configuration was not passed to the notification subprocess.
+
+Change: the notification helper attempts available local mail and a configured
+Slack webhook independently, reports channel-specific failures, and returns 1 if
+either fails. The scan passes the configured webhook to that helper, continues to
+the optional API ingestion request even after notification or HTML errors, and
+returns 1 when any delivery attempt fails. Setting only one of the API URL/key
+pair also produces a clear error. JSON and generated HTML are retained; successful
+completion is printed only when rendering and delivery succeeded or were skipped.
+
+Diagnostics omit raw transport output, remote response bodies, endpoint URLs and
+API credentials. HTTP requests retain the 5-second connection and 15-second total
+limits. `--no-delivery` bypasses alerting, ingestion and delivery configuration
+checks. Mail/Slack still require severity 3 or higher; API ingestion is independent
+of severity. Missing optional delivery configuration is not a scan error.
+
+Acceptance: real orchestration and notification scripts with controlled transports
+cover success, mail/webhook/API failures, payload-generation errors, incomplete API
+configuration, combined render/delivery failures, low-severity scans, and delivery
+suppression. Failed runs retain private JSON, release their lock and allow later
+runs. Fixture responses containing sensitive text must not reach terminal output.
+No external notifications are sent during these tests.
+
+Compatibility: scripts and services consuming scan status now see 1 for delivery
+errors. An HTTP request without a transport or HTTP error does not verify remote
+persistence. Local mail submission does not establish recipient receipt. There is
+no delivery queue or
+automatic retry; rerunning a scan can duplicate notifications on channels that
+already succeeded. General module and local-mail runtime limits remain separate
+work. Version remains `0.5.0-rc.1`; this is not a release qualification claim.
+
 ## Mandatory release gates
 
 - One candidate revision with no unresolved release-blocking defects and an

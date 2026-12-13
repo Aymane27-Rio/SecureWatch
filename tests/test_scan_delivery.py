@@ -1,7 +1,7 @@
-"""Check that local-report scans keep reports without dispatching alerts or ingestion."""
+"""Exercise delivery failures through the real scan and notification scripts."""
 
-import os
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -11,146 +11,239 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ScanDeliveryTests(unittest.TestCase):
-    def test_no_delivery_keeps_reports_and_skips_notification_and_ingestion(self):
-        self.exercise_delivery(renderer_failure=False)
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = root = Path(temporary.name)
+        for directory in ("scripts", "config", "python", "bin"):
+            (root / directory).mkdir()
+        for destination, source in (
+            ("scripts/securewatch.sh", "scripts/securewatch.sh"),
+            ("scripts/notify.sh", "scripts/notify.sh"),
+            ("python/audit_coverage.py", "python/audit_coverage.py"),
+            ("python/coverage-rules.json", "frontend/src/coverage-rules.json"),
+        ):
+            (root / destination).write_text((ROOT / source).read_text(encoding="utf-8"))
+        (root / "config/securewatch.conf").write_text(
+            'LOG_DIR="$BASE_DIR/logs"\n'
+            'REPORT_DIR="$BASE_DIR/reports"\n'
+            'STATE_DIR="$BASE_DIR/state"\n'
+            'SLACK_WEBHOOK_URL="https://hooks.example.invalid/private-token"\n'
+            "SSH_FAILED_THRESHOLD=5\n",
+            encoding="utf-8",
+        )
+        (root / "python/scan_runner.py").write_text(
+            "import os, sys\n"
+            "from pathlib import Path\n"
+            "Path(os.environ['DELIVERY_MODE_LOG']).write_text("
+            "os.environ.get('SECUREWATCH_NO_DELIVERY', 'missing'))\n"
+            "Path(sys.argv[sys.argv.index('--output') + 1]).write_text(os.environ['SCAN_EVENTS'])\n",
+            encoding="utf-8",
+        )
+        (root / "python/report_generator.py").write_text(
+            "import os, sys\n"
+            "from pathlib import Path\n"
+            "if os.environ['RENDERER_FAILURE'] == '1':\n"
+            "    print('simulated render failure', file=sys.stderr)\n"
+            "    raise SystemExit(23)\n"
+            "Path(sys.argv[sys.argv.index('--out') + 1]).write_text('report')\n",
+            encoding="utf-8",
+        )
+        for name, body in {
+            "mail": 'cat >/dev/null\nprintf "mail\\n" >> "$CALLS_LOG"\n'
+            'echo "sensitive-mail-diagnostic" >&2\nexit "$MAIL_EXIT"\n',
+            "jq": 'echo "sensitive-payload-diagnostic" >&2\n'
+            'printf \'%s\\n\' \'{"text":"test"}\'\nexit "$PAYLOAD_EXIT"\n',
+            "curl": 'echo "sensitive-http-diagnostic" >&2\necho "sensitive-http-response"\n'
+            'case "${@: -1}" in\n'
+            '  *hooks.example.invalid*) printf "webhook\\n" >> "$CALLS_LOG"; exit "$WEBHOOK_EXIT" ;;\n'
+            '  *) printf "api\\n" >> "$CALLS_LOG"; exit "$API_EXIT" ;;\n'
+            "esac\n",
+        }.items():
+            path = root / "bin" / name
+            path.write_text("#!/usr/bin/env bash\n" + body, encoding="utf-8")
+            path.chmod(0o755)
+        events = [
+            {
+                "category": "test",
+                "severity": 3,
+                "summary": "simulated critical finding",
+            },
+            {
+                "category": "ssh",
+                "severity": 2,
+                "summary": "OpenSSH context inspection exceeded its time budget",
+            },
+            {
+                "category": "accounts",
+                "severity": 2,
+                "summary": "Account database contains invalid entries",
+            },
+            {
+                "category": "auth",
+                "severity": 1,
+                "summary": "Authentication log audit unavailable",
+            },
+        ]
+        self.env = {
+            **os.environ,
+            "BASE_DIR": str(root),
+            "SECUREWATCH_CONFIG": str(root / "config/securewatch.conf"),
+            "CALLS_LOG": str(root / "calls.log"),
+            "DELIVERY_MODE_LOG": str(root / "delivery-mode.log"),
+            "RENDERER_FAILURE": "0",
+            "MAIL_EXIT": "0",
+            "WEBHOOK_EXIT": "0",
+            "API_EXIT": "0",
+            "PAYLOAD_EXIT": "0",
+            "WEBAPI_INGEST_URL": "https://api.example.invalid/private-ingest",
+            "WEBAPI_API_KEY": "a" * 64,
+            "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
+            "SCAN_EVENTS": json.dumps(events),
+        }
+        # Check that a configured, unexported webhook reaches notify.sh.
+        self.env.pop("SLACK_WEBHOOK_URL", None)
 
-    def test_renderer_failure_keeps_json_and_preserves_delivery_controls(self):
-        self.exercise_delivery(renderer_failure=True)
+    def run_scan(self, *arguments, **overrides):
+        result = subprocess.run(
+            ["bash", str(self.root / "scripts/securewatch.sh"), *arguments],
+            cwd=self.root,
+            env={**self.env, **overrides},
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        output = result.stdout + result.stderr
+        for secret in ("private-token", "private-ingest", "a" * 64, "sensitive-"):
+            self.assertNotIn(secret, output)
+        return result
 
-    def exercise_delivery(self, renderer_failure):
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            root = Path(temporary_directory)
-            for directory in ("scripts", "config", "python", "bin"):
-                (root / directory).mkdir()
-            for name, source in (
-                ("audit_coverage.py", ROOT / "python/audit_coverage.py"),
-                ("coverage-rules.json", ROOT / "frontend/src/coverage-rules.json"),
-            ):
-                (root / "python" / name).write_text(source.read_text(encoding="utf-8"))
+    def calls(self):
+        path = self.root / "calls.log"
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
-            script = root / "scripts" / "securewatch.sh"
-            script.write_text(
-                (ROOT / "scripts" / "securewatch.sh").read_text(encoding="utf-8"),
-                encoding="utf-8",
-            )
-            (root / "config" / "securewatch.conf").write_text(
-                'LOG_DIR="$BASE_DIR/logs"\n'
-                'REPORT_DIR="$BASE_DIR/reports"\n'
-                'STATE_DIR="$BASE_DIR/state"\n'
-                "SSH_FAILED_THRESHOLD=5\n",
-                encoding="utf-8",
-            )
-            (root / "python" / "scan_runner.py").write_text(
-                "import json, os, sys\n"
-                "from pathlib import Path\n"
-                "Path(os.environ['DELIVERY_MODE_LOG']).write_text("
-                "os.environ.get('SECUREWATCH_NO_DELIVERY', 'missing'))\n"
-                "output = Path(sys.argv[sys.argv.index('--output') + 1])\n"
-                "output.write_text(os.environ['SCAN_EVENTS'])\n",
-                encoding="utf-8",
-            )
-            (root / "python" / "report_generator.py").write_text(
-                "import os, sys\n"
-                "from pathlib import Path\n"
-                "if os.environ['RENDERER_FAILURE'] == '1':\n"
-                "    print('simulated render failure', file=sys.stderr)\n"
-                "    raise SystemExit(23)\n"
-                "Path(sys.argv[sys.argv.index('--out') + 1]).write_text('report')\n",
-                encoding="utf-8",
-            )
-            (root / "scripts" / "notify.sh").write_text(
-                '#!/bin/bash\nprintf "called\\n" >> "$NOTIFY_LOG"\n',
-                encoding="utf-8",
-            )
-            (root / "bin" / "curl").write_text(
-                '#!/bin/bash\nprintf "called\\n" >> "$CURL_LOG"\n',
-                encoding="utf-8",
-            )
-            (root / "bin" / "curl").chmod(0o755)
-
-            notify_log = root / "notify.log"
-            curl_log = root / "curl.log"
-            delivery_mode_log = root / "delivery-mode.log"
-            env = {
-                **os.environ,
-                "BASE_DIR": str(root),
-                "NOTIFY_LOG": str(notify_log),
-                "CURL_LOG": str(curl_log),
-                "DELIVERY_MODE_LOG": str(delivery_mode_log),
-                "RENDERER_FAILURE": "1" if renderer_failure else "0",
-                "WEBAPI_INGEST_URL": "https://api.example.invalid/ingest",
-                "WEBAPI_API_KEY": "a" * 64,
-                "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
-                "SCAN_EVENTS": json.dumps(
-                    [
-                        {
-                            "category": "test",
-                            "severity": 3,
-                            "summary": "simulated critical finding",
-                        },
-                        {
-                            "category": "ssh",
-                            "severity": 2,
-                            "summary": "OpenSSH context inspection exceeded its time budget",
-                        },
-                        {
-                            "category": "accounts",
-                            "severity": 2,
-                            "summary": "Account database contains invalid entries",
-                        },
-                        {
-                            "category": "auth",
-                            "severity": 1,
-                            "summary": "Authentication log audit unavailable",
-                        },
-                    ]
-                ),
-            }
-
-            local = subprocess.run(
-                ["bash", str(script), "--no-delivery"],
-                cwd=root,
-                env=env,
-                capture_output=True,
-                check=False,
-                text=True,
-            )
+    def assert_reports(self, count=1, html_count=None):
+        events = list((self.root / "logs").glob("events_*.json"))
+        self.assertEqual(len(events), count)
+        for path in events:
             self.assertEqual(
-                local.returncode, 1 if renderer_failure else 0, local.stderr
+                json.loads(path.read_text()), json.loads(self.env["SCAN_EVENTS"])
             )
-            self.assertIn("Critical findings: 1", local.stdout)
-            self.assertIn("Mail, webhook, and API delivery skipped", local.stdout)
-            self.assertIn("Audit checks failed: 1", local.stdout)
-            self.assertIn("Partial audit coverage: 1", local.stdout)
-            self.assertIn("Unavailable audit checks: 1", local.stdout)
-            self.assertEqual(len(list((root / "logs").glob("events_*.json"))), 1)
-            self.assertEqual(
-                len(list((root / "reports").glob("report_*.html"))),
-                0 if renderer_failure else 1,
-            )
-            self.assertFalse(notify_log.exists())
-            self.assertFalse(curl_log.exists())
-            self.assertEqual(delivery_mode_log.read_text(encoding="utf-8"), "1")
-            if renderer_failure:
-                self.assertIn("HTML report generation failed", local.stderr)
-                self.assertIn("JSON scan retained at", local.stderr)
-                self.assertNotIn("SecureWatch run complete.", local.stdout)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(
+            len(list((self.root / "reports").glob("report_*.html"))),
+            count if html_count is None else html_count,
+        )
 
-            normal = subprocess.run(
-                ["bash", str(script)],
-                cwd=root,
-                env=env,
-                capture_output=True,
-                check=False,
-                text=True,
-            )
-            self.assertEqual(
-                normal.returncode, 1 if renderer_failure else 0, normal.stderr
-            )
-            self.assertEqual(notify_log.read_text(encoding="utf-8"), "called\n")
-            self.assertEqual(curl_log.read_text(encoding="utf-8"), "called\n")
-            self.assertEqual(delivery_mode_log.read_text(encoding="utf-8"), "0")
-            self.assertEqual(len(list((root / "logs").glob("events_*.json"))), 2)
+    def test_successful_delivery_preserves_reports_and_coverage(self):
+        result = self.run_scan()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["mail", "webhook", "api"])
+        self.assertIn("SecureWatch run complete.", result.stdout)
+        self.assertIn("Critical findings: 1", result.stdout)
+        for message in (
+            "Audit checks failed: 1",
+            "Partial audit coverage: 1",
+            "Unavailable audit checks: 1",
+        ):
+            self.assertIn(message, result.stdout)
+        self.assertEqual((self.root / "delivery-mode.log").read_text(), "0")
+        self.assert_reports()
+
+    def test_no_delivery_skips_even_failing_or_incomplete_channels(self):
+        result = self.run_scan(
+            "--no-delivery",
+            MAIL_EXIT="1",
+            WEBHOOK_EXIT="28",
+            API_EXIT="22",
+            WEBAPI_API_KEY="",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), [])
+        self.assertIn("Mail, webhook, and API delivery skipped", result.stdout)
+        self.assertEqual((self.root / "delivery-mode.log").read_text(), "1")
+        self.assert_reports()
+
+    def test_each_failed_channel_is_reported_and_other_channels_are_attempted(self):
+        for variable, diagnostic in (
+            ("MAIL_EXIT", "Local mail delivery failed"),
+            ("WEBHOOK_EXIT", "Slack webhook delivery failed"),
+            ("API_EXIT", "API ingestion request failed"),
+        ):
+            with self.subTest(channel=variable):
+                (self.root / "calls.log").unlink(missing_ok=True)
+                result = self.run_scan(**{variable: "28"})
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(self.calls(), ["mail", "webhook", "api"])
+                self.assertIn(diagnostic, result.stderr)
+                self.assertIn("exit 28", result.stderr)
+                self.assertIn("delivery errors", result.stderr)
+                self.assertNotIn("SecureWatch run complete.", result.stdout)
+        self.assert_reports(count=3)
+        # A subsequent run succeeds, proving the failed runs released the lock.
+        self.assertEqual(self.run_scan().returncode, 0)
+        self.assert_reports(count=4)
+
+    def test_combined_render_and_delivery_failures_keep_json_and_try_all_channels(self):
+        result = self.run_scan(
+            RENDERER_FAILURE="1", MAIL_EXIT="1", WEBHOOK_EXIT="22", API_EXIT="28"
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(self.calls(), ["mail", "webhook", "api"])
+        for message in (
+            "HTML report errors",
+            "delivery errors",
+            "Local mail delivery failed",
+            "Slack webhook delivery failed",
+            "API ingestion request failed",
+        ):
+            self.assertIn(message, result.stderr)
+        self.assertNotIn("SecureWatch run complete.", result.stdout)
+        self.assert_reports(html_count=0)
+
+    def test_renderer_failure_preserves_delivery_suppression(self):
+        result = self.run_scan("--no-delivery", RENDERER_FAILURE="1")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("HTML report generation failed", result.stderr)
+        self.assertIn("JSON scan retained at", result.stderr)
+        self.assertNotIn("delivery errors", result.stderr)
+        self.assertEqual(self.calls(), [])
+        self.assert_reports(html_count=0)
+
+    def test_payload_failure_still_allows_api_ingestion(self):
+        result = self.run_scan(PAYLOAD_EXIT="2")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("Slack webhook payload generation failed", result.stderr)
+        self.assertEqual(self.calls(), ["mail", "api"])
+        self.assert_reports()
+
+    def test_partial_api_configuration_fails_without_an_api_request(self):
+        for missing in ("WEBAPI_INGEST_URL", "WEBAPI_API_KEY"):
+            with self.subTest(missing=missing):
+                (self.root / "calls.log").unlink(missing_ok=True)
+                result = self.run_scan(**{missing: ""})
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(
+                    "requires both WEBAPI_INGEST_URL and WEBAPI_API_KEY", result.stderr
+                )
+                self.assertEqual(self.calls(), ["mail", "webhook"])
+        self.assert_reports(count=2)
+
+    def test_absent_api_configuration_is_optional(self):
+        result = self.run_scan(WEBAPI_INGEST_URL="", WEBAPI_API_KEY="")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["mail", "webhook"])
+        self.assert_reports()
+
+    def test_low_severity_findings_do_not_send_alerts(self):
+        events = json.loads(self.env["SCAN_EVENTS"])
+        events[0]["severity"] = 2
+        self.env["SCAN_EVENTS"] = json.dumps(events)
+        result = self.run_scan(MAIL_EXIT="1", WEBHOOK_EXIT="28")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["api"])
+        self.assert_reports()
 
 
 if __name__ == "__main__":

@@ -1059,7 +1059,7 @@ class ShellScriptTests(unittest.TestCase):
                         cwd=root,
                         env=env,
                         capture_output=True,
-                        check=True,
+                        check=False,
                         text=True,
                     )
                 )
@@ -1069,6 +1069,10 @@ class ShellScriptTests(unittest.TestCase):
             self.assertEqual(len(event_files), 2)
             self.assertEqual(len(report_files), 2)
             for scan_result in scan_results:
+                self.assertEqual(scan_result.returncode, 1, scan_result.stderr)
+                self.assertIn(
+                    "API ingestion request failed (exit 28)", scan_result.stderr
+                )
                 self.assertIn("Audit checks failed: 1", scan_result.stdout)
             for event_file in event_files:
                 events = json.loads(event_file.read_text(encoding="utf-8"))
@@ -1134,11 +1138,15 @@ class ShellScriptTests(unittest.TestCase):
                 }
             )
 
-            subprocess.run(
+            result = subprocess.run(
                 ["bash", str(ROOT / "scripts" / "notify.sh"), "events.json", "1"],
                 env=env,
-                check=True,
+                capture_output=True,
+                text=True,
+                check=False,
             )
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("Slack webhook delivery failed (exit 28)", result.stderr)
             curl_args = curl_args_file.read_text(encoding="utf-8")
 
         self.assertIn("--connect-timeout\n5", curl_args)

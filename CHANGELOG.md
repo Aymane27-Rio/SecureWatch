@@ -7,6 +7,10 @@ Unreleased are development work and do not declare a stable release.
 
 ### Fixed
 
+- Return a nonzero scan status for failed mail, Slack webhook or API ingestion
+  requests, retaining local artifacts and attempting remaining delivery channels.
+  Report incomplete API delivery configuration and keep sensitive transport output
+  out of terminal diagnostics. Honor a webhook set in the scan configuration.
 - Report HTML generation failures through scan exit status and diagnostics while
   retaining JSON results and configured delivery behavior. Support a bare output
   filename in the standalone renderer.

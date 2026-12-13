@@ -107,6 +107,23 @@ remains suppressed with `--no-delivery`. Correct the reported problem and retry
 with `sudo securewatch report --input /path/to/events.json` for an installed scan
 or `python3 bin/securewatch report --input /path/to/events.json` for a source run.
 
+Delivery failures also make `scan` exit with status `1`. Local mail is attempted
+for findings with severity 3 or higher when `mail` is available; set
+`SLACK_WEBHOOK_URL` in the scan environment or configuration to enable Slack alerts
+for those findings. Configure both `WEBAPI_INGEST_URL` and `WEBAPI_API_KEY` to request
+API ingestion after a scan, regardless of finding severity. Setting only one API
+value is a configuration error. Delivery remains optional when neither API value
+is set, and `--no-delivery` bypasses all delivery and its configuration checks.
+
+A failed channel does not prevent the other channels from being attempted. JSON
+and any successfully generated HTML remain available. Diagnostics name the failed
+channel and command exit code without printing endpoint URLs, credentials or remote
+response bodies. A successful API request means curl completed without a transport
+or HTTP error; it does not verify that a remote service stored this report. Review
+configuration and connectivity before retrying a scan; channels that already
+succeeded may send duplicate notifications. There is no automatic delivery retry
+or queue.
+
 Run `securewatch doctor` before a scan to check the Python version, required commands, package-manager commands on `PATH`, optional audit tools, and whether the command has root visibility. It is read-only and does not install packages or contact repositories. Missing optional tools are reported as unavailable checks; the command exits nonzero when Python or a required runtime command is missing. Add `--json` for automation. Use `sudo securewatch scan --no-delivery` when you want a complete installed-package scan and private local reports without sending mail, Slack webhooks, or API ingestion requests. The checks still perform their normal work, which may include contacting package repositories on some distributions.
 
 The account check treats the expected `root` account as normal and flags additional accounts assigned UID 0. Malformed or unreadable account data is reported as incomplete instead of being treated as a clean result.
