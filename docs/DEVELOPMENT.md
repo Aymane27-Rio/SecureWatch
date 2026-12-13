@@ -67,8 +67,8 @@ requirements in this document are not claims of completed validation.
 
 Limits: this change does not bound subprocess runtime/output, guarantee complete
 host coverage, inspect every SSH context, or validate external tools' conclusions.
-Empty output is valid for some checks. Coverage rules are duplicated across
-consumers and need separate follow-up work before release qualification.
+Empty output is valid for some checks. Coverage consumers share the registry
+introduced in the second increment below.
 
 ## Milestone 2, first increment: authentication log coverage
 
@@ -92,9 +92,52 @@ an authentication attack. No changes to finding thresholds, imported report rule
 scan exit codes, or log sources. Completion is limited to the supported patterns
 in the current local file; journald and rotated logs remain outside coverage.
 
-Remaining milestone work: inventory and reconcile coverage outcomes across all
-modules and consumers, including terminal diagnostics. This increment does not
-complete milestone 2 or qualify a stable release.
+The second increment below addresses the shared classifications and terminal
+diagnostics. Neither increment qualifies a stable release.
+
+## Milestone 2, second increment: shared coverage classifications
+
+Problem: duplicated summary lists drifted between consumers. Account read/parse
+problems and SSH total-time-budget exhaustion were missing from classification,
+and the terminal counted only generic runner failures.
+
+Change: `frontend/src/coverage-rules.json` is the canonical registry, consumed by
+the dashboard and `python/audit_coverage.py`. It stays inside the existing frontend
+Docker build context. Native staging copies the same JSON beside the Python
+classifier so installed scans need no frontend checkout or Node runtime. The
+scanner/exporter and primary API Dockerfiles also copy the registry beside Python.
+The package smoke helper imports the classifier from the checkout or installed package.
+The shell orchestrator invokes it to report all three nonzero coverage counts.
+
+| Category | Failed | Partial | Unavailable |
+| --- | --- | --- | --- |
+| Runner (`audit`) | Any `Audit check failed:` event | — | — |
+| Accounts | Database read error | Size/entry limits or malformed entries | — |
+| Authentication | Read failures become runner failures | — | Supported logs absent |
+| SSH | Inspection error, timeout, total-time budget | Missing/invalid settings or ports, port audit limit | Server absent |
+| Integrity | AIDE error, untrusted baseline | Host mismatch, tracked file unverifiable | AIDE absent, baseline absent |
+| Network | Inspection errors become runner failures | — | Listener tools absent |
+| Malware | rkhunter check error | — | rkhunter absent |
+| Packages | Package-manager check error | — | No supported manager |
+| Firewall | nftables/UFW inspection errors | — | No supported tool |
+
+Acceptance: registry entries classify consistently in Python and JavaScript;
+ordinary findings remain separate from coverage; terminal integration covers all
+three statuses and preserves delivery controls; package checks reject failed
+statuses while continuing to accept partial/unavailable ones; package payloads
+include the classifier and registry. Record regression/build results per revision.
+
+Compatibility: failed terminal counts now include module-reported failures;
+partial/unavailable counts are new output. Counts represent events, not unique
+checks. Event contents, severity, scan exit codes, and delivery policy do not
+change. Historical reports gain classification for the newly recognized labels.
+Node.js 24 matches the dashboard CI environment and supports the JSON import.
+
+Limits: matching is based on explicit summary labels, with a prefix rule for
+runner failures. New module outcomes must update the registry and tests. No gap
+event is not proof of exhaustive coverage. General subprocess resource limits,
+HTML generation error handling, and installation/upgrade qualification remain
+separate reliability work.
 
 ## Mandatory release gates
 

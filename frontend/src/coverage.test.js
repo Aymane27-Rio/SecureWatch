@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {summarizeCoverage} from './coverage.js'
+import coverageRules from './coverage-rules.json' with {type: 'json'}
 
 test('separates failed, partial, and unavailable Linux audit checks', () => {
   const events = [
@@ -50,4 +51,28 @@ test('missing authentication logs are unavailable while completed parsing is not
   ])
   assert.deepEqual(result.counts, {failed: 1, partial: 0, unavailable: 1})
   assert.equal(result.issues[0].event, missing)
+})
+
+test('accounts and total SSH time-budget failures have explicit coverage classifications', () => {
+  const result = summarizeCoverage([
+    {category: 'accounts', summary: 'Account database could not be read'},
+    {category: 'accounts', summary: 'Account database exceeds the size limit'},
+    {category: 'accounts', summary: 'Account database exceeds the entry limit'},
+    {category: 'accounts', summary: 'Account database contains invalid entries'},
+    {category: 'ssh', summary: 'OpenSSH context inspection exceeded its time budget'},
+    {category: 'accounts', summary: 'Unexpected UID 0 account detected'},
+  ])
+  assert.deepEqual(result.counts, {failed: 2, partial: 3, unavailable: 0})
+})
+
+test('every registry entry maps to its declared status', () => {
+  for (const [category, statuses] of Object.entries(coverageRules)) {
+    for (const [status, summaries] of Object.entries(statuses)) {
+      for (const summary of summaries) {
+        const {issues} = summarizeCoverage([{category, summary}])
+        assert.equal(issues.length, 1)
+        assert.equal(issues[0].status, status)
+      }
+    }
+  }
 })

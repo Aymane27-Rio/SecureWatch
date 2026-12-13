@@ -1,0 +1,77 @@
+{
+  "auth": {
+    "unavailable": [
+      "Authentication log audit unavailable"
+    ]
+  },
+  "ssh": {
+    "failed": [
+      "OpenSSH settings inspection failed",
+      "OpenSSH context inspection timed out",
+      "OpenSSH context inspection exceeded its time budget"
+    ],
+    "partial": [
+      "SSH hardening settings could not be fully verified",
+      "Some SSH listener ports could not be verified",
+      "SSH listener ports could not be determined",
+      "SSH listener port audit limit reached"
+    ],
+    "unavailable": [
+      "OpenSSH server is not installed; SSH settings were not audited"
+    ]
+  },
+  "integrity": {
+    "failed": [
+      "AIDE check failed",
+      "File integrity baseline cannot be trusted"
+    ],
+    "partial": [
+      "File integrity baseline belongs to another host",
+      "Tracked file could not be verified"
+    ],
+    "unavailable": [
+      "AIDE not installed",
+      "File integrity baseline not initialized"
+    ]
+  },
+  "network": {
+    "unavailable": [
+      "Listening port audit unavailable"
+    ]
+  },
+  "malware": {
+    "failed": [
+      "rkhunter check failed"
+    ],
+    "unavailable": [
+      "rkhunter not installed"
+    ]
+  },
+  "packages": {
+    "failed": [
+      "Package update check failed"
+    ],
+    "unavailable": [
+      "No supported package manager found"
+    ]
+  },
+  "firewall": {
+    "failed": [
+      "nftables ruleset check failed",
+      "UFW status check failed"
+    ],
+    "unavailable": [
+      "No supported firewall tool installed"
+    ]
+  },
+  "accounts": {
+    "failed": [
+      "Account database could not be read"
+    ],
+    "partial": [
+      "Account database exceeds the size limit",
+      "Account database exceeds the entry limit",
+      "Account database contains invalid entries"
+    ]
+  }
+}

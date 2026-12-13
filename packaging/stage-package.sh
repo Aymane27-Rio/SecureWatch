@@ -42,7 +42,10 @@ install -m 0644 "$root/python/log_parser.py" "$root/python/report_generator.py" 
   "$root/python/file_integrity.py" \
   "$root/python/audit_users.py" "$root/python/ssh_hardening.py" \
   "$root/python/doctor.py" "$root/python/listening_ports.py" \
+  "$root/python/audit_coverage.py" \
   "$staging_root/usr/lib/securewatch/python/"
+install -m 0644 "$root/frontend/src/coverage-rules.json" \
+  "$staging_root/usr/lib/securewatch/python/coverage-rules.json"
 install -m 0644 "$root/LICENSE" "$staging_root/usr/share/doc/securewatch/LICENSE"
 install -m 0644 "$root/README.md" "$staging_root/usr/share/doc/securewatch/README.md"
 install -m 0644 "$root/CHANGELOG.md" "$staging_root/usr/share/doc/securewatch/CHANGELOG.md"

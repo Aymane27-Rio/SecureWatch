@@ -130,6 +130,16 @@ The dashboard compares each selected report with the next older scan, labeling n
 
 The dashboard also groups reported audit gaps into failed, partial, and unavailable checks. It uses explicit events emitted by the Linux audit modules; “no reported audit gaps” means none of those events were present in the selected report, not that every possible check ran or every host is secure.
 
+Terminal summaries and the dashboard use the same coverage registry as package
+acceptance checks. Scans print separate nonzero counts for failed, partial, and
+unavailable outcomes and point to the JSON report. Counts represent reported gap
+events, not distinct modules: one module may report multiple gaps. Account-database
+read errors are failed audits; malformed entries and size/entry limits are partial
+audits. SSH timeouts and total-time-budget exhaustion are failed audits. These
+statuses describe coverage and do not replace a finding's severity. Package smoke
+validation rejects failed audits while retaining its policy of allowing explicitly
+partial or unavailable checks. Scan exit codes and delivery behavior are unchanged.
+
 ## Installable packages
 
 SecureWatch packages provide the local audit CLI and optional systemd timer; they do not install or start the web dashboard. Debian-family packages are built with `dpkg-deb`; RPM packages are built with `rpmbuild` and tested on Fedora and openSUSE Tumbleweed:
@@ -155,7 +165,7 @@ WEBAPI_API_KEY="$(sed -n 's/^WEBAPI_API_KEY=//p' .env)" \
 .venv/bin/uvicorn webapi.main:app --host 127.0.0.1 --port 8000
 ```
 
-For dashboard development, use Node.js 20 or newer:
+For dashboard development, use Node.js 24 to match CI:
 
 ```bash
 cd frontend

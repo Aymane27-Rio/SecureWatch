@@ -31,6 +31,7 @@ cp -a %{securewatch_payload}/. %{buildroot}/
 /usr/lib/securewatch/bin/securewatch
 /usr/lib/securewatch/modules/*.sh
 /usr/lib/securewatch/python/*.py
+/usr/lib/securewatch/python/coverage-rules.json
 /usr/lib/securewatch/scripts/*.sh
 /usr/lib/systemd/system/securewatch.service
 /usr/lib/systemd/system/securewatch.timer

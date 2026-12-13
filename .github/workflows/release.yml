@@ -82,6 +82,11 @@ jobs:
       - name: Prepare private test data
         run: install -d -m 700 data/logs data/reports data/state
 
+      - name: Validate audit coverage registry in Python images
+        run: |
+          docker compose run --rm --no-deps exporter python3 /app/python/audit_coverage.py --help > /dev/null
+          docker compose run --rm --no-deps webapi python3 /app/python/audit_coverage.py --help > /dev/null
+
       - name: Validate dashboard NGINX configuration
         run: docker compose run --rm frontend nginx -t
 
