@@ -1,7 +1,8 @@
 FROM python:3.11.18-slim-trixie
 WORKDIR /app
 COPY webapi/requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir --upgrade pip 'setuptools>=84.1.0' \
+    && python -m pip install --no-cache-dir -r requirements.txt
 COPY webapi/ /app/webapi/
 COPY scripts/ /app/scripts/
 COPY modules/ /app/modules/

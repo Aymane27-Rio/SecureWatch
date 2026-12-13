@@ -313,6 +313,58 @@ automatic retry; rerunning a scan can duplicate notifications on channels that
 already succeeded. General module and local-mail runtime limits remain separate
 work. Version remains `0.5.0-rc.1`; this is not a release qualification claim.
 
+## Release-readiness follow-up: API dependencies and verification gates
+
+Review of main after the Debian lifecycle increment found two missing release
+checks: Python dependency auditing and frontend unit tests in the tag workflow.
+The existing frontend CI job already ran its unit tests; release verification only
+built the dashboard. The resolved Python environment contained Starlette 0.48.0
+under the FastAPI 0.118.0 pin.
+
+A dependency audit on 2026-12-13 reported known Starlette advisories, including
+[Range-header denial of service](https://github.com/Kludex/starlette/security/advisories/GHSA-7f5h-v6xp-fcq8)
+and [Host-header URL reconstruction](https://github.com/Kludex/starlette/security/advisories/GHSA-86qp-5c8j-p5mr).
+These findings establish an affected dependency version; affected features differ
+by advisory and do not establish an exploit against SecureWatch's current routes.
+
+Change: pin FastAPI 0.168.0 and Starlette 1.10.0 in both API manifests, keeping the
+existing Uvicorn pin. Application routes and startup handlers require no rewrite.
+The clean Python 3.11 check additionally found inherited setuptools 79.0.1 with
+known advisories, including [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w).
+Require setuptools 84.1.0 or newer in development tooling and upgrade pip/setuptools
+during source environment and Python image setup. Release verification upgrades
+pip before installing requirements, matching CI's bootstrap behavior.
+Add pip-audit 2.10.1 as development tooling and run it with strict error handling
+in CI and release verification. The audit environment installs both API manifests,
+the scanner/exporter dependencies and development requirements. Release
+verification now runs the frontend unit tests before its dashboard build.
+
+Acceptance: real application lifespans still reject invalid API keys and initialize
+the private database and ingestion worker; authentication/report tests pass; both
+API images build and serve authenticated endpoints on Python 3.11; the updated
+resolved Python environment passes a strict dependency audit. No ignore list or
+runtime route changes are introduced for the audit findings.
+
+Revalidated on 2026-12-17 against the merged PR #37 base: 178 Python tests passed
+on Kali with Python 3.14.10, and 12 API tests passed in the Python 3.11.18
+verification image. Fresh strict advisory queries in both environments found no
+known vulnerabilities. All four frontend test files and the production build
+passed on Node 24.22.2; the locked frontend audit reported zero vulnerabilities.
+All three Python images rebuilt; both APIs passed live 401/200 authentication,
+invalid-key startup rejection and graceful shutdown checks. Formatting, lint,
+shell syntax and workflow YAML checks passed. These results cover this
+dependency/gate change and do not complete the mandatory release gates.
+
+Compatibility: both APIs use the same explicit framework pins. Their declared
+Python minimum remains 3.11, matching the project baseline. The native CLI does
+not install these API frameworks. Transitive Python dependencies are still resolved
+at install time; this change is not a complete dependency lock or container/OS
+security attestation. Audits require network access and reflect the advisory
+database at execution time. Failures block verification instead of being treated
+as clean results. Delivery failure diagnostics are covered by the reliability
+change above. General subprocess limits and remaining release gates still need
+assessment before a candidate is published.
+
 ## Mandatory release gates
 
 - One candidate revision with no unresolved release-blocking defects and an

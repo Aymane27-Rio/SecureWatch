@@ -1,8 +1,10 @@
 import asyncio
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 try:
     from fastapi import BackgroundTasks, HTTPException
@@ -59,6 +61,49 @@ def request_api(path, api_key=None, target_app=None):
         return response["status"], json.loads(body)
 
     return asyncio.run(make_request())
+
+
+@unittest.skipIf(api is None, "FastAPI dependencies are installed in CI")
+class ApiLifespanTests(unittest.TestCase):
+    def test_both_apps_reject_invalid_keys_during_actual_startup(self):
+        for target in (api, legacy_api):
+            with self.subTest(app=target.__name__), patch.object(target, "API_KEY", ""):
+
+                async def start():
+                    async with target.app.router.lifespan_context(target.app):
+                        self.fail("invalid API key allowed startup")
+
+                with self.assertRaises(RuntimeError):
+                    asyncio.run(start())
+
+    def test_primary_startup_initializes_private_database_and_ingest_worker(self):
+        previous_umask = os.umask(0o022)
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "state/securewatch.db"
+                with patch.object(api, "DB_PATH", str(path)), patch.object(
+                    api, "API_KEY", "a" * 64
+                ), patch.object(api.threading, "Thread") as worker:
+
+                    async def start():
+                        async with api.app.router.lifespan_context(api.app):
+                            self.assertTrue(path.is_file())
+                            self.assertEqual(api.metrics()["total_events"], 0)
+                            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+                            worker.return_value.start.assert_called_once()
+
+                    asyncio.run(start())
+        finally:
+            os.umask(previous_umask)
+
+    def test_alternate_app_enters_lifespan_with_a_valid_key(self):
+        with patch.object(legacy_api, "API_KEY", "a" * 64):
+
+            async def start():
+                async with legacy_api.app.router.lifespan_context(legacy_api.app):
+                    self.assertTrue(legacy_api.check_api_key("a" * 64))
+
+            asyncio.run(start())
 
 
 @unittest.skipIf(api is None, "FastAPI dependencies are installed in CI")

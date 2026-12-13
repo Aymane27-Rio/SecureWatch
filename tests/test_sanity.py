@@ -1223,6 +1223,23 @@ class ContainerImagePolicyTests(unittest.TestCase):
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_ci_and_release_audit_python_dependencies(self):
+        for name in ("ci.yml", "release.yml"):
+            workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            with self.subTest(workflow=name):
+                self.assertIn(
+                    "python -m pip_audit --strict --progress-spinner off", workflow
+                )
+                self.assertIn("-r backend/requirements.txt", workflow)
+
+    def test_release_runs_frontend_unit_tests_before_building(self):
+        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertLess(
+            workflow.index("name: Run frontend unit tests"),
+            workflow.index("name: Build dashboard"),
+        )
+        self.assertIn("run: npm test", workflow)
+
     def test_debian_lifecycle_job_sets_disposable_test_authorization(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         debian_job = workflow.split("  debian-package:\n", 1)[1].split(
