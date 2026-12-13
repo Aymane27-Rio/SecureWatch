@@ -237,10 +237,11 @@ private backups retained; systemd units disabled/inactive with test drop-ins
 removed. This evidence advances milestone 3 on Kali; it does not complete the
 full distro matrix or declare any version stable.
 
-### Next bounded increment: automate Debian lifecycle preservation
+### Automated Debian lifecycle preservation
 
-Extend the existing disposable Debian CI job, which already builds twice, installs,
-scans and removes the package. Acceptance criteria for the follow-up PR:
+The Debian CI job and Debian release-container test now call
+`packaging/test-deb-lifecycle.sh` after the existing install and scan smoke test.
+The implemented acceptance criteria are:
 
 1. Create a configuration comment, fixture integrity baseline and scan/report
    artifacts in the disposable environment, using `--no-delivery` for scans.
@@ -253,9 +254,29 @@ scans and removes the package. Acceptance criteria for the follow-up PR:
 5. Keep systemd trigger testing as explicit host/VM evidence where systemd is PID 1;
    a standard package container cannot establish that behavior by itself.
 
-These are planned acceptance criteria, not implemented automation. After this
-increment, review the remaining release gates before preparing a new release
-candidate. This documentation change does not bump or publish a version.
+The helper requires root, `SECUREWATCH_DISPOSABLE_TEST=1`, and a Docker/Podman
+container marker. It requires the base package to be installed, with a baseline
+and reports already created by the smoke test. It changes a configuration comment
+and mode, creates a fixture with UID/GID 65534 and mode 0640, and uses
+`packaging/lifecycle_state.py` to snapshot content hashes, file types, link targets,
+ownership and modes. It verifies all recorded paths, allowing new artifacts.
+Modification times, ACLs, extended attributes and external symlink targets are not
+compared. Failures report affected paths/fields without file contents and keep the
+private work directory until the disposable container is cleaned up.
+
+The upgrade package uses the next patch number with a `-lifecycle.1` suffix so its
+Debian version sorts higher for both stable and prerelease inputs. Version ordering
+is asserted before installation. The target package is temporary and is not a
+release artifact; repository `VERSION` is unchanged. This tests packaging behavior
+with current source in both packages, not a historical application/schema migration.
+The upgraded renderer creates an additional report before the removal snapshot.
+
+Local verification includes a full cycle in the pinned Debian CI image, plus
+regression cases for missing/modified files, permissions, ownership, link targets,
+version ordering and the helper's authorization guard. Systemd trigger and hourly
+schedule claims remain limited to the explicit host evidence above. Lifecycle
+coverage is Debian-only in this increment; other distro lifecycles and the remaining
+release gates still need review before a new release candidate is prepared.
 
 ## Mandatory release gates
 

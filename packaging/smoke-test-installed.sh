@@ -32,7 +32,7 @@ fi
 securewatch integrity init --path /etc/hostname
 securewatch integrity verify --strict
 
-securewatch scan
+securewatch scan --no-delivery
 latest_events="$(python3 - <<'PY'
 from pathlib import Path
 

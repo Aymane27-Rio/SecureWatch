@@ -202,6 +202,14 @@ make test
 
 The unit tests use temporary logs, reports, and databases; they do not scan the development machine. CI builds packages twice to check repeatability and install-tests the Debian package on Debian, Ubuntu, and Kali and the RPM on Fedora and openSUSE Tumbleweed, including integrity-baseline setup, a scan, and an HTML report in each environment.
 
+Debian CI and the Debian release-container test also exercise a higher-version
+upgrade, removal, and reinstallation. They verify preserved configuration, baseline
+and report contents, ownership, permissions, and expected dpkg states. The shared
+installed-package smoke test uses `scan --no-delivery`. Lifecycle testing requires
+root, `SECUREWATCH_DISPOSABLE_TEST=1`, and a Docker/Podman container marker; the helper
+is intended for disposable containers, where it modifies and removes SecureWatch.
+Systemd timer execution remains a host/VM validation step.
+
 To run the actual host scan manually, use `make run`; it reads system state and writes generated files under `data/`.
 
 ## Feedback and bug reports

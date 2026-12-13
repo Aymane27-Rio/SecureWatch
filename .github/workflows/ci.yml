@@ -128,16 +128,16 @@ jobs:
           mkdir -p /tmp/securewatch-debs
           cp "$deb_file" /tmp/securewatch-debs/
 
-      - name: Install and exercise Debian package
+      - name: Install, exercise, and validate Debian package lifecycle
+        env:
+          SECUREWATCH_DISPOSABLE_TEST: "1"
         run: |
           apt-get update
           deb_file="$(find /tmp/securewatch-debs -maxdepth 1 -type f -name 'securewatch_*.deb' -print -quit)"
           test -n "$deb_file"
           apt-get install -y --no-install-recommends "$deb_file"
           bash packaging/smoke-test-installed.sh "$(cat VERSION)"
-          apt-get remove -y securewatch
-          test -r /etc/securewatch/securewatch.conf
-          test -n "$(find /var/lib/securewatch/logs -maxdepth 1 -type f -name 'events_*.json' -print -quit)"
+          bash packaging/test-deb-lifecycle.sh "$deb_file"
 
   ubuntu-package:
     runs-on: ubuntu-24.04
@@ -320,10 +320,10 @@ jobs:
           pip install -r python/requirements.txt -r python/dev-requirements.txt -r webapi/requirements.txt
 
       - name: Lint (flake8)
-        run: flake8 python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py
+        run: flake8 python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py packaging/lifecycle_state.py
 
       - name: Format check (black)
-        run: black --check python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py
+        run: black --check python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py packaging/lifecycle_state.py
 
       - name: Run tests
         run: python -m unittest discover -s tests -v
