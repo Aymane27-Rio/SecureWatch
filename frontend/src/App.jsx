@@ -772,7 +772,7 @@ function App() {
                                         )}
                                         <p className="remediation-advice">{remediation.advice}</p>
                                         <p className="remediation-note">
-                                          Guidance is advisory. SecureWatch will not change the host configuration.
+                                          Guidance is advisory. SecureWatch will not change the host.
                                         </p>
                                       </section>
                                     )}
