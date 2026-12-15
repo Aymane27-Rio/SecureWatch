@@ -83,6 +83,7 @@ fi
 python3 "$ROOT/python/audit_coverage.py" "$out_json"
 
 # Alert on critical findings (severity >= 3)
+delivery_failed=false
 critical_count=$(python3 - "$out_json" <<'PY'
 import json
 import sys
@@ -103,14 +104,28 @@ PY
 if [ "$critical_count" -gt 0 ]; then
   echo "[!] Critical findings: $critical_count"
   if [[ "$no_delivery" == false ]]; then
-    bash "$ROOT/scripts/notify.sh" "$out_json" "$critical_count" || true
+    if SLACK_WEBHOOK_URL="${SLACK_WEBHOOK_URL:-}" bash "$ROOT/scripts/notify.sh" "$out_json" "$critical_count"; then
+      :
+    else
+      delivery_failed=true
+      echo "[!] Alert delivery failed; JSON scan retained at $out_json" >&2
+    fi
   fi
 fi
 # Notifying the webapi
 
-if [[ "$no_delivery" == false ]] && [ -n "${WEBAPI_INGEST_URL:-}" ] && [ -n "${WEBAPI_API_KEY:-}" ]; then
-  curl --fail --silent --show-error --connect-timeout 5 --max-time 15 \
-    -X POST -H "X-API-Key: ${WEBAPI_API_KEY}" "${WEBAPI_INGEST_URL}" || true
+if [[ "$no_delivery" == false ]] && [[ -n "${WEBAPI_INGEST_URL:-}" || -n "${WEBAPI_API_KEY:-}" ]]; then
+  if [[ -z "${WEBAPI_INGEST_URL:-}" || -z "${WEBAPI_API_KEY:-}" ]]; then
+    delivery_failed=true
+    echo "[!] API ingestion requires both WEBAPI_INGEST_URL and WEBAPI_API_KEY." >&2
+  elif curl --fail --silent --connect-timeout 5 --max-time 15 \
+    -X POST -H "X-API-Key: ${WEBAPI_API_KEY}" "${WEBAPI_INGEST_URL}" >/dev/null 2>&1; then
+    :
+  else
+    status=$?
+    delivery_failed=true
+    echo "[!] API ingestion request failed (exit $status); JSON scan retained at $out_json" >&2
+  fi
 fi
 
 if [[ "$no_delivery" == true ]]; then
@@ -119,6 +134,11 @@ fi
 
 if [[ "$report_failed" == true ]]; then
   echo "[!] SecureWatch run finished with HTML report errors; retry with 'securewatch report --input PATH'." >&2
+fi
+if [[ "$delivery_failed" == true ]]; then
+  echo "[!] SecureWatch run finished with delivery errors; review delivery configuration and connectivity before retrying." >&2
+fi
+if [[ "$report_failed" == true || "$delivery_failed" == true ]]; then
   exit 1
 fi
 echo "[*] SecureWatch run complete."
