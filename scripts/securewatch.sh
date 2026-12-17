@@ -106,7 +106,9 @@ PY
 if [ "$critical_count" -gt 0 ]; then
   echo "[!] Critical findings: $critical_count"
   if [[ "$no_delivery" == false ]]; then
-    if SLACK_WEBHOOK_URL="${SLACK_WEBHOOK_URL:-}" bash "$ROOT/scripts/notify.sh" "$out_json" "$critical_count"; then
+    if SLACK_WEBHOOK_URL="${SLACK_WEBHOOK_URL:-}" \
+      MAIL_TIMEOUT_SECONDS="${MAIL_TIMEOUT_SECONDS:-15}" \
+      bash "$ROOT/scripts/notify.sh" "$out_json" "$critical_count"; then
       :
     else
       delivery_failed=true
