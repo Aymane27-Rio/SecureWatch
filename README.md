@@ -173,6 +173,35 @@ statuses describe coverage and do not replace a finding's severity. Package smok
 validation rejects failed audits while retaining its policy of allowing explicitly
 partial or unavailable checks. Scan exit codes and delivery behavior are unchanged.
 
+Each audit module and the authentication-log parser have configurable execution
+and combined stdout/stderr/parser-output budgets:
+
+| Configuration/environment variable | Default | Accepted whole-number range |
+| --- | --- | --- |
+| `SCAN_CHECK_TIMEOUT_SECONDS` | 900 seconds (15 minutes) | 1–86400 seconds |
+| `SCAN_CHECK_MAX_OUTPUT_BYTES` | 4194304 bytes (4 MiB) | 1–67108864 bytes |
+
+Set these in the scan configuration or environment. Retained older package
+configuration files also receive the defaults when the variables are absent.
+Increase the timeout for a large AIDE database if needed. A limit produces an
+`Audit check failed:` event with reason `timeout` or `output_limit_exceeded`,
+the configured limits and the command exit code when available. Complete
+newline-terminated events captured before interruption survive; incomplete final
+lines are discarded. Remaining checks still run, and reports and delivery use the
+collected results. As with other failed audits, this alone does not make `scan`
+exit nonzero; review the audit-gap summary or JSON rather than relying on exit 0.
+
+Checks run in separate process groups. Cleanup sends TERM, then KILL to remaining
+members, with bounded waits. `termination_pending` flags a leader that could not
+be reaped within those waits. These are per-check limits, not a whole-scan deadline
+or a process-memory/CPU sandbox. Parser-file growth is polled and can overshoot the
+budget on disk before termination; reads into the report remain bounded. Processes
+that escape the group or cannot be signalled with the caller's permissions are
+outside this cleanup guarantee. Local mail and report generation are outside the
+audit-check timeout.
+Run source scans with `sudo` when a check needs root; checks use separate sessions
+and should not depend on interactive sudo prompts inside a module.
+
 ## Installable packages
 
 SecureWatch packages provide the local audit CLI and optional systemd timer; they do not install or start the web dashboard. Debian-family packages are built with `dpkg-deb`; RPM packages are built with `rpmbuild` and tested on Fedora and openSUSE Tumbleweed:

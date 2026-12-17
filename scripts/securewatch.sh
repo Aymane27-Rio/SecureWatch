@@ -61,7 +61,9 @@ python3 "$ROOT/python/scan_runner.py" \
   --root "$ROOT" \
   --work-dir "$run_dir" \
   --output "$out_json" \
-  --ssh-threshold "$SSH_FAILED_THRESHOLD"
+  --ssh-threshold "$SSH_FAILED_THRESHOLD" \
+  --check-timeout "${SCAN_CHECK_TIMEOUT_SECONDS:-900}" \
+  --max-output-bytes "${SCAN_CHECK_MAX_OUTPUT_BYTES:-4194304}"
 echo "[*] Wrote events: $out_json"
 if [[ "$EUID" -eq 0 && -f "$out_json" ]]; then
   chown --reference="$LOG_DIR" -- "$out_json"

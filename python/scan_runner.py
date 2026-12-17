@@ -5,10 +5,13 @@ import argparse
 import datetime
 import json
 import os
+import selectors
+import signal
 import socket
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from report_io import validate_events
@@ -23,6 +26,10 @@ MODULES = (
     "aide_check.sh",
     "file_integrity.sh",
 )
+DEFAULT_CHECK_TIMEOUT = 900
+DEFAULT_MAX_OUTPUT_BYTES = 4 * 1024 * 1024
+MAX_CHECK_TIMEOUT = 86400
+MAX_CHECK_OUTPUT_BYTES = 64 * 1024 * 1024
 
 
 def _failure_event(name, reason, exit_code=None, diagnostic=""):
@@ -96,35 +103,140 @@ def parse_module_output(name, output, exit_code, stderr=""):
     return events
 
 
-def run_check(name, command, root, output_path=None):
+def _stop_process_group(process):
+    """Stop the check's group and wait for the leader within bounded grace periods."""
     try:
-        result = subprocess.run(
-            command,
-            check=False,
-            cwd=root,
-            capture_output=True,
-            text=True,
-            errors="replace",
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=1)
+    except subprocess.TimeoutExpired:
+        pass
+    finally:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    try:
+        process.wait(timeout=1)
+    except subprocess.TimeoutExpired:
+        # A process stuck in an uninterruptible kernel operation may not reap yet.
+        pass
+
+
+def _capture_check(command, root, output_path, timeout, max_output_bytes):
+    """Capture bounded pipes while enforcing a deadline, including inherited pipes."""
+    buffers = {"stdout": bytearray(), "stderr": bytearray()}
+    captured = 0
+    reason = None
+    deadline = time.monotonic() + timeout
+    process = subprocess.Popen(
+        command,
+        cwd=root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
+    try:
+        with selectors.DefaultSelector() as selector:
+            for channel in buffers:
+                pipe = getattr(process, channel)
+                os.set_blocking(pipe.fileno(), False)
+                selector.register(pipe, selectors.EVENT_READ, channel)
+            while selector.get_map() or process.poll() is None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    reason = "timeout"
+                    break
+                file_size = 0
+                if output_path is not None:
+                    try:
+                        file_size = output_path.stat().st_size
+                    except FileNotFoundError:
+                        pass
+                if captured + file_size > max_output_bytes:
+                    reason = "output_limit_exceeded"
+                    break
+                for key, _ in selector.select(min(remaining, 0.1)):
+                    available = max_output_bytes - captured - file_size
+                    chunk = os.read(key.fd, min(65536, available + 1))
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    buffers[key.data].extend(chunk[:available])
+                    captured += min(len(chunk), available)
+                    if len(chunk) > available:
+                        reason = "output_limit_exceeded"
+                        break
+                if reason:
+                    break
+    finally:
+        try:
+            _stop_process_group(process)
+        finally:
+            process.stdout.close()
+            process.stderr.close()
+
+    output = bytes(buffers["stdout"])
+    if output_path is not None and output_path.is_file():
+        with output_path.open("rb") as report:
+            file_output = report.read(max_output_bytes - captured + 1)
+        if len(file_output) > max_output_bytes - captured:
+            file_output = file_output[: max_output_bytes - captured]
+            reason = reason or "output_limit_exceeded"
+        output = file_output
+    if reason:
+        # A limit can cut through a JSON object. Keep only completed NDJSON lines.
+        output = output[: output.rfind(b"\n") + 1]
+    return (
+        output.decode("utf-8", errors="replace"),
+        buffers["stderr"].decode("utf-8", errors="replace"),
+        process.returncode,
+        reason,
+    )
+
+
+def run_check(
+    name,
+    command,
+    root,
+    output_path=None,
+    timeout=DEFAULT_CHECK_TIMEOUT,
+    max_output_bytes=DEFAULT_MAX_OUTPUT_BYTES,
+):
+    if (
+        not 0 < timeout <= MAX_CHECK_TIMEOUT
+        or not 0 < max_output_bytes <= MAX_CHECK_OUTPUT_BYTES
+    ):
+        raise ValueError("check limits are outside supported ranges")
+    try:
+        output, stderr, exit_code, reason = _capture_check(
+            command, root, output_path, timeout, max_output_bytes
         )
-        exit_code = result.returncode
-        stderr = result.stderr
-        output = result.stdout
     except OSError as error:
         exit_code = 127
         stderr = str(error)
         output = ""
+        reason = None
 
-    if output_path is not None and output_path.is_file():
-        try:
-            output = output_path.read_text(encoding="utf-8", errors="replace")
-        except OSError as error:
-            stderr = f"{stderr} {error}".strip()
-            exit_code = exit_code or 1
+    events = parse_module_output(name, output, 0 if reason else exit_code, stderr)
+    if reason:
+        event = _failure_event(name, reason, exit_code)
+        event["data"].update(timeout_seconds=timeout, max_output_bytes=max_output_bytes)
+        if exit_code is None:
+            event["data"]["termination_pending"] = True
+        events.append(event)
+    return events
 
-    return parse_module_output(name, output, exit_code, stderr)
 
-
-def collect_events(root, work_dir, ssh_threshold):
+def collect_events(
+    root,
+    work_dir,
+    ssh_threshold,
+    check_timeout=DEFAULT_CHECK_TIMEOUT,
+    max_output_bytes=DEFAULT_MAX_OUTPUT_BYTES,
+):
     root = Path(root).resolve()
     work_dir = Path(work_dir).resolve()
     events = []
@@ -135,6 +247,8 @@ def collect_events(root, work_dir, ssh_threshold):
                 module,
                 ["bash", str(root / "modules" / module)],
                 root,
+                timeout=check_timeout,
+                max_output_bytes=max_output_bytes,
             )
         )
 
@@ -153,6 +267,8 @@ def collect_events(root, work_dir, ssh_threshold):
             ],
             root,
             output_path=parser_output,
+            timeout=check_timeout,
+            max_output_bytes=max_output_bytes,
         )
     )
     return events
@@ -188,12 +304,26 @@ def main(argv=None):
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--ssh-threshold", type=int, default=5)
+    parser.add_argument("--check-timeout", type=int, default=DEFAULT_CHECK_TIMEOUT)
+    parser.add_argument(
+        "--max-output-bytes", type=int, default=DEFAULT_MAX_OUTPUT_BYTES
+    )
     args = parser.parse_args(argv)
     if args.ssh_threshold < 1:
         parser.error("--ssh-threshold must be at least 1")
+    if not 1 <= args.check_timeout <= MAX_CHECK_TIMEOUT:
+        parser.error(f"--check-timeout must be from 1 to {MAX_CHECK_TIMEOUT} seconds")
+    if not 1 <= args.max_output_bytes <= MAX_CHECK_OUTPUT_BYTES:
+        parser.error(f"--max-output-bytes must be from 1 to {MAX_CHECK_OUTPUT_BYTES}")
 
     try:
-        events = collect_events(args.root, args.work_dir, args.ssh_threshold)
+        events = collect_events(
+            args.root,
+            args.work_dir,
+            args.ssh_threshold,
+            args.check_timeout,
+            args.max_output_bytes,
+        )
         write_report(args.output, events)
     except (OSError, ValueError) as error:
         print(f"securewatch scan: {error}", file=sys.stderr)

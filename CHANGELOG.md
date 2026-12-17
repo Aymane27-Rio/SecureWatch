@@ -7,6 +7,10 @@ Unreleased are development work and do not declare a stable release.
 
 ### Fixed
 
+- Bound each audit check's runtime and captured output, including authentication
+  parser output. Retain completed events, report timeout/output-limit failures,
+  stop remaining process-group members and continue later checks. Make both limits
+  configurable with defaults compatible with retained package configuration.
 - Update both API services to FastAPI 0.168.0 and Starlette 1.10.0 after dependency
   auditing identified advisories in the previously resolved Starlette 0.48.0.
 - Update the Python packaging toolchain during source environment and image setup;
