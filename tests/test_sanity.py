@@ -1223,6 +1223,17 @@ class ContainerImagePolicyTests(unittest.TestCase):
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_browser_qualification_is_required_for_release(self):
+        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        browser_job = workflow.split("  browser-checks:\n", 1)[1].split(
+            "  create-release:\n", 1
+        )[0]
+        self.assertIn("npm run test:browser", browser_job)
+        self.assertIn(
+            "playwright install --with-deps chromium --only-shell", browser_job
+        )
+        self.assertIn("needs: [verify, browser-checks]", workflow)
+
     def test_ci_and_release_audit_python_dependencies(self):
         for name in ("ci.yml", "release.yml"):
             workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")

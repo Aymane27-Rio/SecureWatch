@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react'
+import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {compareReports} from './comparison.js'
 import {summarizeCoverage} from './coverage.js'
 import {csvFilename, eventsToCsv} from './csv.js'
@@ -130,6 +130,7 @@ function App() {
   const [page, setPage] = useState(1)
   const [expandedEvent, setExpandedEvent] = useState(null)
   const [remediationPersona, setRemediationPersona] = useState('standard')
+  const searchInput = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -287,6 +288,7 @@ function App() {
     setCategoryFilter('all')
     setSearch('')
     setPage(1)
+    searchInput.current?.focus()
   }
 
   function downloadFilteredEvents() {
@@ -305,14 +307,15 @@ function App() {
 
   return (
     <div className="app-shell">
-      <aside className="side-rail" aria-label="Main navigation">
+      <a className="skip-link" href="#events-title">Skip to event explorer</a>
+      <nav className="side-rail" aria-label="Main navigation">
         <a className="brand" href="#top" aria-label="SecureWatch home">
           <ShieldMark />
           <span>Secure<span className="brand-accent">Watch</span></span>
         </a>
         <div className="rail-divider" />
         <div className="rail-label">WORKSPACE</div>
-        <a className="nav-item nav-item-active" href="#reports" aria-current="page">
+        <a className="nav-item nav-item-active" href="#reports" aria-current="page" aria-label="Scan reports">
           <span className="nav-icon" aria-hidden="true">◫</span>
           <span>Scan reports</span>
         </a>
@@ -320,7 +323,7 @@ function App() {
           <span className="status-dot" />
           <span>Local security console</span>
         </div>
-      </aside>
+      </nav>
 
       <main className="main-content" id="top">
         <header className="page-header">
@@ -342,19 +345,19 @@ function App() {
         <section className="summary-grid" aria-label="Selected report summary">
           <article className="summary-card">
             <span className="summary-label">REPORT HISTORY</span>
-            <strong className="summary-value">{reportsLoading ? '—' : reports.length}</strong>
-            <span className="summary-note">scan{reports.length === 1 ? '' : 's'} available</span>
+            <strong className="summary-value">{reportsLoading || reportsError ? '—' : reports.length}</strong>
+            <span className="summary-note">{reportsError ? 'history unavailable' : `scan${reports.length === 1 ? '' : 's'} available`}</span>
             <span className="summary-icon icon-cyan" aria-hidden="true">▤</span>
           </article>
           <article className="summary-card">
             <span className="summary-label">EVENTS IN REPORT</span>
-            <strong className="summary-value">{eventsLoading ? '—' : events.length}</strong>
+            <strong className="summary-value">{coverageVisible ? events.length : '—'}</strong>
             <span className="summary-note">{activeReport ? 'selected scan' : 'select a scan to inspect'}</span>
             <span className="summary-icon icon-blue" aria-hidden="true">⌁</span>
           </article>
           <article className="summary-card summary-card-alert">
             <span className="summary-label">HIGH SEVERITY</span>
-            <strong className="summary-value">{eventsLoading ? '—' : highSeverityCount}</strong>
+            <strong className="summary-value">{coverageVisible ? highSeverityCount : '—'}</strong>
             <span className="summary-note">severity 3 or 4</span>
             <span className="summary-icon icon-amber" aria-hidden="true">!</span>
           </article>
@@ -373,7 +376,7 @@ function App() {
               <h2 id="severity-overview-title">Severity overview</h2>
             </div>
             <span className="severity-overview-total">
-              {eventsLoading ? 'Loading scan' : activeReport ? `${events.length} events` : 'Select a scan'}
+              {eventsLoading ? 'Loading scan' : eventsError ? 'Events unavailable' : coverageVisible ? `${events.length} events` : 'Select a scan'}
             </span>
           </div>
           <p className="severity-overview-help">
@@ -403,7 +406,7 @@ function App() {
                 >
                   <span className="severity-overview-item-top">
                     <span>{severity.label}</span>
-                    <strong>{eventsLoading ? '—' : count}</strong>
+                    <strong>{coverageVisible ? count : '—'}</strong>
                   </span>
                   <span className="severity-overview-track" aria-hidden="true">
                     <span className={`severity-overview-fill severity-overview-fill-width-${widthBucket}`} />
@@ -474,14 +477,13 @@ function App() {
                 <span>Reconnect to the SecureWatch API and reload this page.</span>
               </div>
             ) : reports.length ? (
-              <div className="report-list" role="list" aria-label="Available scan reports">
+              <ul className="report-list" aria-label="Available scan reports">
                 {reports.map((report) => {
                   const selected = report.id === selectedReportId
                   return (
-                    <button
+                    <li key={report.id}><button
                       className={`report-item${selected ? ' report-item-selected' : ''}`}
                       type="button"
-                      key={report.id}
                       onClick={() => setSelectedReportId(report.id)}
                       aria-pressed={selected}
                     >
@@ -494,10 +496,10 @@ function App() {
                         <span>{report.total} event{report.total === 1 ? '' : 's'}</span>
                         {selected && <span className="selected-label">SELECTED</span>}
                       </span>
-                    </button>
+                    </button></li>
                   )
                 })}
-              </div>
+              </ul>
             ) : (
               <div className="empty-state empty-history">
                 <span className="empty-symbol" aria-hidden="true">▤</span>
@@ -508,11 +510,11 @@ function App() {
             <div className="panel-footnote">Reports are stored locally on this host.</div>
           </aside>
 
-          <section className="panel events-panel" aria-labelledby="events-title">
+          <section className="panel events-panel" aria-labelledby="events-title" aria-busy={eventsLoading}>
             <div className="panel-heading events-heading">
               <div>
                 <div className="section-kicker">INVESTIGATION</div>
-                <h2 id="events-title">Event explorer</h2>
+                <h2 id="events-title" tabIndex={-1}>Event explorer</h2>
               </div>
               {activeReport && (
                 <div className="event-actions">
@@ -521,7 +523,7 @@ function App() {
                     type="button"
                     onClick={downloadFilteredEvents}
                     disabled={eventsLoading || Boolean(eventsError)}
-                    aria-label={`Export ${filteredEvents.length} matching events as CSV`}
+                    aria-label={`Export CSV: ${filteredEvents.length} matching event${filteredEvents.length === 1 ? '' : 's'}`}
                   >
                     <span aria-hidden="true">↓</span>
                     Export CSV <span className="export-count">{filteredEvents.length}</span>
@@ -538,11 +540,18 @@ function App() {
               )}
             </div>
 
+            <p className="sr-only" role="status" aria-label="Event results" aria-atomic="true">
+              {eventsLoading ? 'Loading report events.' : eventsError ? 'Report events are unavailable.' : coverageVisible
+                ? `${filteredEvents.length} matching event${filteredEvents.length === 1 ? '' : 's'} in the selected report. Page ${page} of ${pageCount}.`
+                : 'Select a scan report to inspect its events.'}
+            </p>
+
             <div className="filter-bar">
               <label className="search-field">
                 <span className="search-icon" aria-hidden="true">⌕</span>
                 <span className="sr-only">Search events</span>
                 <input
+                  ref={searchInput}
                   type="search"
                   placeholder="Search event, host, category…"
                   value={search}
@@ -550,7 +559,7 @@ function App() {
                   disabled={!activeReport || eventsLoading}
                 />
                 {search && (
-                  <button className="clear-search" type="button" onClick={() => { setSearch(''); setPage(1) }} aria-label="Clear search">×</button>
+                  <button className="clear-search" type="button" onClick={() => { setSearch(''); setPage(1); searchInput.current?.focus() }} aria-label="Clear search">×</button>
                 )}
               </label>
               <label className="filter-select">
@@ -663,8 +672,9 @@ function App() {
               </div>
             ) : (
               <>
-                <div className="table-wrap">
+                <div className="table-wrap" role="region" aria-label="Security events" tabIndex={0}>
                   <table className="event-table">
+                    <caption className="sr-only">Events in the selected scan report</caption>
                     <thead>
                       <tr>
                         <th scope="col">SEVERITY</th>
@@ -678,6 +688,7 @@ function App() {
                     <tbody>
                       {visibleEvents.map((event) => {
                         const expanded = expandedEvent === event._index
+                        const detailsId = `event-details-${event._index}`
                         const remediation = expanded
                           ? getRemediation(event, remediationPersona)
                           : null
@@ -696,6 +707,7 @@ function App() {
                                   type="button"
                                   className="event-summary-button"
                                   aria-expanded={expanded}
+                                  aria-controls={expanded ? detailsId : undefined}
                                   onClick={() => setExpandedEvent(expanded ? null : event._index)}
                                 >
                                   {event.summary}
@@ -723,6 +735,7 @@ function App() {
                                   type="button"
                                   aria-label={`${expanded ? 'Hide' : 'Show'} details for ${event.summary}`}
                                   aria-expanded={expanded}
+                                  aria-controls={expanded ? detailsId : undefined}
                                   onClick={() => setExpandedEvent(expanded ? null : event._index)}
                                 >
                                   <span aria-hidden="true">{expanded ? '−' : '+'}</span>
@@ -732,7 +745,7 @@ function App() {
                             {expanded && (
                               <tr className="details-row">
                                 <td colSpan="6">
-                                  <div className="event-details">
+                                  <div className="event-details" id={detailsId} role="region" aria-label={`Details for ${event.summary}`}>
                                     <div className="detail-meta">
                                       <span><strong>Host</strong>{event.host || 'Not reported'}</span>
                                       <span><strong>Recorded</strong>{formatDate(event.ts)}</span>
@@ -777,7 +790,7 @@ function App() {
                                       </section>
                                     )}
                                     <div className="detail-data-heading">EVENT DATA</div>
-                                    <pre className="event-data">{JSON.stringify(event._data, null, 2)}</pre>
+                                    <pre className="event-data" tabIndex={0} role="region" aria-label="Event data">{JSON.stringify(event._data, null, 2)}</pre>
                                   </div>
                                 </td>
                               </tr>
