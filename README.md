@@ -117,12 +117,16 @@ is set, and `--no-delivery` bypasses all delivery and its configuration checks.
 
 Local mail submission has a 15-second deadline. Set `MAIL_TIMEOUT_SECONDS` in the
 scan environment or configuration to a decimal integer from 1 to 300 seconds.
-GNU `timeout` (from the existing coreutils dependency) sends TERM at the deadline
-and KILL after one further second if needed. A timeout is a delivery failure:
+GNU coreutils' `timeout` sends TERM at the deadline and KILL after one further
+second if needed. SecureWatch prefers `gnutimeout` where supplied, then checks
+`timeout`; it verifies the GNU version banner before using either command.
+Non-GNU implementations are not used for mail supervision. A timeout is a delivery failure:
 reports remain available, webhook/API attempts continue, and the scan exits 1.
 Missing timeout support or an invalid setting prevents the mail attempt and
 reports an error instead of running unbounded. Mail remains optional when `mail`
 is absent; its timeout setting is checked only when mail delivery is attempted.
+If neither GNU command is available, install your distribution's GNU coreutils
+compatibility tools to enable local mail submission.
 This bounds local submission, not downstream MTA services or recipient receipt;
 a timeout cannot recall a message already queued by the MTA.
 

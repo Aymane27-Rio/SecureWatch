@@ -139,6 +139,8 @@ class ScanDeliveryTests(unittest.TestCase):
             "chown",
             "date",
             "mktemp",
+            "cat",
+            "sleep",
         ):
             target = shutil.which(command)
             self.assertIsNotNone(target)
@@ -290,6 +292,59 @@ class ScanDeliveryTests(unittest.TestCase):
         self.assertIn("Local mail delivery requires GNU timeout", result.stderr)
         self.assertEqual(self.calls(), ["webhook", "api"])
         self.assert_reports()
+
+    def install_non_gnu_timeout(self, name="timeout"):
+        timeout = self.root / "bin" / name
+        timeout.write_text(
+            "#!/usr/bin/env bash\n"
+            'if [[ "${1:-}" == --version ]]; then\n'
+            '  printf "timeout (uutils coreutils) 0.10.0\\n"\n  exit 0\nfi\n'
+            'printf "unsafe timeout invoked\\n" > "$UNSAFE_TIMEOUT_LOG"\nexit 137\n'
+        )
+        timeout.chmod(0o755)
+
+    def test_non_gnu_timeout_is_rejected_without_starting_mail(self):
+        path = self.isolated_command_path()
+        self.install_non_gnu_timeout()
+        marker = self.root / "unsafe-timeout.log"
+        result = self.run_scan(PATH=path, UNSAFE_TIMEOUT_LOG=str(marker))
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("Local mail delivery requires GNU timeout", result.stderr)
+        self.assertEqual(self.calls(), ["webhook", "api"])
+        self.assertFalse(marker.exists())
+        self.assert_reports()
+
+    def test_gnu_timeout_is_selected_with_either_command_name(self):
+        gnu_timeout = None
+        for candidate in ("gnutimeout", "timeout"):
+            command = shutil.which(candidate)
+            if command:
+                version = subprocess.run(
+                    [command, "--version"], capture_output=True, text=True, timeout=5
+                )
+                if (
+                    version.returncode == 0
+                    and "(GNU coreutils)" in version.stdout.splitlines()[0]
+                ):
+                    gnu_timeout = command
+                    break
+        self.assertIsNotNone(
+            gnu_timeout, "GNU timeout is required for real mail deadline tests"
+        )
+        path = self.isolated_command_path()
+        marker = self.root / "unsafe-timeout.log"
+        for chosen, rejected in (("gnutimeout", "timeout"), ("timeout", "gnutimeout")):
+            with self.subTest(chosen=chosen):
+                for command in (chosen, rejected):
+                    (self.root / "bin" / command).unlink(missing_ok=True)
+                (self.root / "calls.log").unlink(missing_ok=True)
+                (self.root / "bin" / chosen).symlink_to(gnu_timeout)
+                self.install_non_gnu_timeout(rejected)
+                result = self.run_scan(PATH=path, UNSAFE_TIMEOUT_LOG=str(marker))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.calls(), ["mail", "webhook", "api"])
+                self.assertFalse(marker.exists())
+        self.assert_reports(count=2)
 
     def test_absent_mail_is_optional_even_with_invalid_timeout_configuration(self):
         (self.root / "bin/mail").unlink()

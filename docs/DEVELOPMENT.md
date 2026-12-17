@@ -433,6 +433,17 @@ recipient receipt are outside that deadline. A timed-out invocation may already
 have queued a message. Release recovery and usability qualification remain the
 next gates; this increment does not change VERSION or publish a release.
 
+CI follow-up: the original availability check accepted Ubuntu 26.04's uutils
+`timeout` as though it were GNU. The
+[upstream process-group bug](https://github.com/uutils/coreutils/issues/15768)
+matches the observed surviving mail child and subsequent scan-lock exit 75.
+Select `gnutimeout` first, then `timeout`, verifying the GNU coreutils banner for
+either candidate. Fail mail without executing an unverified implementation if
+neither is available. Regression fixtures cover both GNU command names alongside
+a rejected alternative, as well as a non-GNU-only PATH. Keep the actual ignored-TERM
+child cleanup and lock-release assertions. `ubuntu-latest` remains enabled; the
+fix addresses the runtime selection rather than bypassing the affected platform.
+
 ## Mandatory release gates
 
 - One candidate revision with no unresolved release-blocking defects and an
