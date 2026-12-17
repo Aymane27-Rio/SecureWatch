@@ -365,6 +365,47 @@ as clean results. Delivery failure diagnostics are covered by the reliability
 change above. General subprocess limits and remaining release gates still need
 assessment before a candidate is published.
 
+## Reliability follow-up: audit execution limits
+
+Problem: the runner captured arbitrary amounts of stdout/stderr and waited without
+a deadline. A stalled tool, or a descendant retaining a pipe after its parent
+exited, could hold the scan lock indefinitely. Authentication parser output was
+read from disk without a byte limit.
+
+Change: run each check in its own session/process group, drain both pipes through
+a selector with a monotonic deadline, and enforce a combined byte budget. Monitor
+the authentication parser's output file against that same budget and bound its
+final read. Defaults are 900 seconds and 4194304 bytes per check; source and native
+configuration support `SCAN_CHECK_TIMEOUT_SECONDS` (1–86400) and
+`SCAN_CHECK_MAX_OUTPUT_BYTES` (1–67108864). Shell fallbacks preserve these defaults
+for retained older configuration files. Invalid settings fail before checks run.
+
+On timeout or excess output, retain complete captured NDJSON lines and append a
+normal runner failure with reason `timeout` or `output_limit_exceeded`, configured
+limits and available command exit status. Consumers already classify the existing
+`Audit check failed:` summary as failed coverage. Later checks, HTML generation and
+configured delivery continue. Scan exit semantics for incomplete coverage remain
+unchanged. Cleanup also stops background members after normal leader exit. TERM
+and KILL are sent to the check's group, with at most one second per wait; a leader
+still unreaped after both waits is reported with `termination_pending`.
+
+Acceptance: real subprocess fixtures cover timeouts, ignored TERM, inherited and
+closed pipes, stdout/stderr floods, combined byte accounting, file output, exact
+boundaries and continued checks. End-to-end source scans exercise both configured
+limits, coverage summaries, private JSON/HTML retention and lock release. Verify
+the supported Python baseline and installed native package path before merging.
+
+Limits: this does not bound total scan duration, process RSS/CPU, or arbitrary tool
+temporary files. File growth is polled, so disk usage can exceed the byte budget
+before interruption even though the final read is bounded. Escaped sessions and
+processes outside the caller's signalling permissions cannot be guaranteed stopped;
+kernel-blocked processes may remain pending. Large legitimate audits may require a
+higher configured limit. General local-mail timeout/recovery qualification remain
+separate work; this increment introduces no host remediation or version bump.
+Checks now run without the parent's controlling terminal; source users should run
+the scan with `sudo` for privileged checks rather than relying on interactive sudo
+inside a module. Installed scans already require root.
+
 ## Mandatory release gates
 
 - One candidate revision with no unresolved release-blocking defects and an
