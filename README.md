@@ -227,6 +227,14 @@ root, `SECUREWATCH_DISPOSABLE_TEST=1`, and a Docker/Podman container marker; the
 is intended for disposable containers, where it modifies and removes SecureWatch.
 Systemd timer execution remains a host/VM validation step.
 
+CI and release verification also audit the resolved Python runtime/development
+environment with `python -m pip_audit --strict --progress-spinner off`. Both API
+requirement files are installed for that check. Known advisories and audit failures
+block verification; advisory data is fetched from the audit service. This checks
+Python package metadata against known advisories, with coverage distinct from
+container OS packages and application exploitability. Release verification runs
+frontend unit tests before building the dashboard, alongside its npm audit policy.
+
 To run the actual host scan manually, use `make run`; it reads system state and writes generated files under `data/`.
 
 ## Feedback and bug reports

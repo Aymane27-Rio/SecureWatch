@@ -317,7 +317,10 @@ jobs:
       - name: Install Python deps
         run: |
           python -m pip install --upgrade pip
-          pip install -r python/requirements.txt -r python/dev-requirements.txt -r webapi/requirements.txt
+          pip install -r python/requirements.txt -r python/dev-requirements.txt -r webapi/requirements.txt -r backend/requirements.txt
+
+      - name: Audit Python dependencies
+        run: python -m pip_audit --strict --progress-spinner off
 
       - name: Lint (flake8)
         run: flake8 python/ scripts/ webapi/ backend/ tests/ bin/securewatch packaging/validate_scan_report.py packaging/lifecycle_state.py

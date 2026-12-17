@@ -26,7 +26,7 @@ install-deps:
 
 venv:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
-	$(PIP) install --upgrade pip
+	$(PIP) install --upgrade pip 'setuptools>=84.1.0'
 	$(PIP) install -r python/requirements.txt -r webapi/requirements.txt
 
 cli:

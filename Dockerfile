@@ -5,7 +5,8 @@ WORKDIR /app
 
 # installing requiements
 COPY python/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir --upgrade pip 'setuptools>=84.1.0' \
+    && python -m pip install --no-cache-dir -r requirements.txt
 
 # Copy only the files required by the scanner and exporter.
 COPY python/ ./python/

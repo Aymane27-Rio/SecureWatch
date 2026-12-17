@@ -7,6 +7,10 @@ Unreleased are development work and do not declare a stable release.
 
 ### Fixed
 
+- Update both API services to FastAPI 0.168.0 and Starlette 1.10.0 after dependency
+  auditing identified advisories in the previously resolved Starlette 0.48.0.
+- Update the Python packaging toolchain during source environment and image setup;
+  the clean Python 3.11 audit identified advisories in inherited setuptools 79.0.1.
 - Return a nonzero scan status for failed mail, Slack webhook or API ingestion
   requests, retaining local artifacts and attempting remaining delivery channels.
   Report incomplete API delivery configuration and keep sensitive transport output
@@ -31,6 +35,10 @@ Unreleased are development work and do not declare a stable release.
 
 ### Maintenance
 
+- Audit resolved Python runtime/development dependencies in CI and release
+  verification with pinned pip-audit tooling and strict failure handling. Install
+  both API manifests in that environment and run frontend unit tests before the
+  release dashboard build.
 - Automate Debian upgrade/removal/reinstallation preservation checks in CI and
   release containers, including hashes, ownership, permissions and dpkg states.
   Require explicit disposable-container authorization for the lifecycle helper.
