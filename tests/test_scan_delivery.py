@@ -2,8 +2,11 @@
 
 import json
 import os
+import shutil
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -29,6 +32,7 @@ class ScanDeliveryTests(unittest.TestCase):
             'REPORT_DIR="$BASE_DIR/reports"\n'
             'STATE_DIR="$BASE_DIR/state"\n'
             'SLACK_WEBHOOK_URL="https://hooks.example.invalid/private-token"\n'
+            'MAIL_TIMEOUT_SECONDS="${MAIL_TIMEOUT_SECONDS:-15}"\n'
             "SSH_FAILED_THRESHOLD=5\n",
             encoding="utf-8",
         )
@@ -103,6 +107,7 @@ class ScanDeliveryTests(unittest.TestCase):
         }
         # Check that a configured, unexported webhook reaches notify.sh.
         self.env.pop("SLACK_WEBHOOK_URL", None)
+        self.env.pop("MAIL_TIMEOUT_SECONDS", None)
 
     def run_scan(self, *arguments, **overrides):
         result = subprocess.run(
@@ -122,6 +127,23 @@ class ScanDeliveryTests(unittest.TestCase):
     def calls(self):
         path = self.root / "calls.log"
         return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+    def isolated_command_path(self):
+        # Exclude host delivery commands; only these utilities and our stubs remain.
+        for command in (
+            "bash",
+            "python3",
+            "dirname",
+            "mkdir",
+            "flock",
+            "chown",
+            "date",
+            "mktemp",
+        ):
+            target = shutil.which(command)
+            self.assertIsNotNone(target)
+            (self.root / "bin" / command).symlink_to(target)
+        return str(self.root / "bin")
 
     def assert_reports(self, count=1, html_count=None):
         events = list((self.root / "logs").glob("events_*.json"))
@@ -158,6 +180,7 @@ class ScanDeliveryTests(unittest.TestCase):
             WEBHOOK_EXIT="28",
             API_EXIT="22",
             WEBAPI_API_KEY="",
+            MAIL_TIMEOUT_SECONDS="invalid",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), [])
@@ -184,6 +207,98 @@ class ScanDeliveryTests(unittest.TestCase):
         # A subsequent run succeeds, proving the failed runs released the lock.
         self.assertEqual(self.run_scan().returncode, 0)
         self.assert_reports(count=4)
+
+    def test_mail_timeout_stops_children_keeps_reports_and_continues_delivery(self):
+        config = self.root / "config/securewatch.conf"
+        config.write_text(
+            config.read_text().replace(
+                "MAIL_TIMEOUT_SECONDS:-15", "MAIL_TIMEOUT_SECONDS:-1"
+            )
+        )
+        mail = self.root / "bin/mail"
+        original = mail.read_text()
+        pid_file = self.root / "mail-child.pid"
+
+        def cleanup_child():
+            if pid_file.exists():
+                try:
+                    os.kill(int(pid_file.read_text()), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+        self.addCleanup(cleanup_child)
+        for resist_term, expected_status in ((False, 124), (True, 137)):
+            with self.subTest(resist_term=resist_term):
+                (self.root / "calls.log").unlink(missing_ok=True)
+                pid_file.unlink(missing_ok=True)
+                mail.write_text(
+                    "#!/usr/bin/env bash\n"
+                    + ("trap '' TERM\n" if resist_term else "")
+                    + 'cat >/dev/null\nprintf "mail\\n" >> "$CALLS_LOG"\n'
+                    + 'sleep 60 &\nprintf "%s\\n" "$!" > "$MAIL_CHILD_PID"\nwait\n'
+                )
+                started = time.monotonic()
+                result = self.run_scan(MAIL_CHILD_PID=str(pid_file))
+                self.assertLess(time.monotonic() - started, 7)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(self.calls(), ["mail", "webhook", "api"])
+                self.assertIn(f"exit {expected_status}", result.stderr)
+                if not resist_term:
+                    self.assertIn(
+                        "Local mail delivery timed out after 1s", result.stderr
+                    )
+                self.assertNotIn("SecureWatch run complete.", result.stdout)
+                self.assertNotIn("Killed", result.stderr)
+                pid = int(pid_file.read_text())
+                deadline = time.monotonic() + 1
+                while True:
+                    try:
+                        state = (
+                            Path(f"/proc/{pid}/stat")
+                            .read_text()
+                            .rsplit(")", 1)[1]
+                            .split()[0]
+                        )
+                    except FileNotFoundError:
+                        state = None
+                    if state in (None, "Z") or time.monotonic() >= deadline:
+                        break
+                    time.sleep(0.01)
+                self.assertIn(state, (None, "Z"), "mail child is still running")
+                pid_file.unlink()
+        self.assert_reports(count=2)
+        mail.write_text(original)
+        self.assertEqual(self.run_scan().returncode, 0)
+        self.assert_reports(count=3)
+
+    def test_invalid_mail_timeout_does_not_block_other_channels(self):
+        marker = self.root / "unexpected-evaluation"
+        values = ("0", "-1", "301", "1.5", "invalid", "9" * 100, f"1+$(touch {marker})")
+        for value in values:
+            with self.subTest(value=value):
+                (self.root / "calls.log").unlink(missing_ok=True)
+                result = self.run_scan(MAIL_TIMEOUT_SECONDS=value)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("MAIL_TIMEOUT_SECONDS from 1 to 300", result.stderr)
+                self.assertEqual(self.calls(), ["webhook", "api"])
+        self.assertFalse(marker.exists())
+        self.assert_reports(count=len(values))
+
+    def test_missing_timeout_refuses_unbounded_mail_and_continues_delivery(self):
+        result = self.run_scan(PATH=self.isolated_command_path())
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("Local mail delivery requires GNU timeout", result.stderr)
+        self.assertEqual(self.calls(), ["webhook", "api"])
+        self.assert_reports()
+
+    def test_absent_mail_is_optional_even_with_invalid_timeout_configuration(self):
+        (self.root / "bin/mail").unlink()
+        result = self.run_scan(
+            PATH=self.isolated_command_path(), MAIL_TIMEOUT_SECONDS="invalid"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["webhook", "api"])
+        self.assert_reports()
 
     def test_combined_render_and_delivery_failures_keep_json_and_try_all_channels(self):
         result = self.run_scan(
@@ -240,7 +355,9 @@ class ScanDeliveryTests(unittest.TestCase):
         events = json.loads(self.env["SCAN_EVENTS"])
         events[0]["severity"] = 2
         self.env["SCAN_EVENTS"] = json.dumps(events)
-        result = self.run_scan(MAIL_EXIT="1", WEBHOOK_EXIT="28")
+        result = self.run_scan(
+            MAIL_EXIT="1", WEBHOOK_EXIT="28", MAIL_TIMEOUT_SECONDS="invalid"
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), ["api"])
         self.assert_reports()

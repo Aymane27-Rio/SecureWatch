@@ -7,6 +7,10 @@ Unreleased are development work and do not declare a stable release.
 
 ### Fixed
 
+- Bound local mail submission with a configurable 15-second default and forced
+  termination after a one-second grace. Retain reports and continue webhook/API
+  delivery after timeouts; reject invalid limits or missing timeout support
+  without attempting unbounded mail delivery.
 - Bound each audit check's runtime and captured output, including authentication
   parser output. Retain completed events, report timeout/output-limit failures,
   stop remaining process-group members and continue later checks. Make both limits

@@ -115,6 +115,17 @@ API ingestion after a scan, regardless of finding severity. Setting only one API
 value is a configuration error. Delivery remains optional when neither API value
 is set, and `--no-delivery` bypasses all delivery and its configuration checks.
 
+Local mail submission has a 15-second deadline. Set `MAIL_TIMEOUT_SECONDS` in the
+scan environment or configuration to a decimal integer from 1 to 300 seconds.
+GNU `timeout` (from the existing coreutils dependency) sends TERM at the deadline
+and KILL after one further second if needed. A timeout is a delivery failure:
+reports remain available, webhook/API attempts continue, and the scan exits 1.
+Missing timeout support or an invalid setting prevents the mail attempt and
+reports an error instead of running unbounded. Mail remains optional when `mail`
+is absent; its timeout setting is checked only when mail delivery is attempted.
+This bounds local submission, not downstream MTA services or recipient receipt;
+a timeout cannot recall a message already queued by the MTA.
+
 A failed channel does not prevent the other channels from being attempted. JSON
 and any successfully generated HTML remain available. Diagnostics name the failed
 channel and command exit code without printing endpoint URLs, credentials or remote

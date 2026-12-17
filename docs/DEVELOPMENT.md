@@ -406,6 +406,33 @@ Checks now run without the parent's controlling terminal; source users should ru
 the scan with `sudo` for privileged checks rather than relying on interactive sudo
 inside a module. Installed scans already require root.
 
+## Reliability follow-up: local-mail submission timeout
+
+Problem: mail submission could wait indefinitely after report generation even
+though the HTTP delivery requests and audit checks had runtime limits.
+
+Change: use GNU coreutils `timeout` for local mail with a 15-second default,
+TERM at the deadline and KILL after one further second. Source/native config and
+environment support `MAIL_TIMEOUT_SECONDS` as a decimal integer from 1 to 300.
+The orchestrator passes a sourced, unexported setting to the notification helper;
+both scripts fall back to 15 when retained older configuration lacks the setting.
+Validate the setting and timeout availability only when mail is available and
+alert delivery is needed. Invalid settings or missing timeout support fail mail
+without starting it. Webhook/API attempts still run, artifacts remain available,
+and any delivery error makes the scan return 1. Keep transport output private.
+
+Acceptance: controlled mail fixtures exercise ordinary failure, a stalled command,
+ignored TERM and child-process cleanup through real GNU timeout. Verify configured
+values, missing dependencies, invalid input, optional absent mail, low-severity and
+`--no-delivery` scans, continued HTTP attempts, retained artifacts and later lock
+acquisition. All notification transports are stubs; tests send no external alerts.
+
+Scope: coreutils is already a native/runtime dependency. This limits submission
+and its signalable process group; escaped processes, downstream MTA services and
+recipient receipt are outside that deadline. A timed-out invocation may already
+have queued a message. Release recovery and usability qualification remain the
+next gates; this increment does not change VERSION or publish a release.
+
 ## Mandatory release gates
 
 - One candidate revision with no unresolved release-blocking defects and an
