@@ -230,6 +230,14 @@ For the stable `v0.4.0` release, install the downloaded asset with your system p
 
 The Debian package recommends AIDE, rkhunter, Nmap, and network utilities for optional checks. Fedora's package recommends the equivalent Fedora packages. Missing optional tools are reported in scan output.
 
+For native configuration/data backup and same-host restoration, follow
+[the recovery procedure](docs/RECOVERY.md), also installed at
+`/usr/share/doc/securewatch/docs/RECOVERY.md`. It uses a quiesced private archive,
+staged restoration, preserved current storage and validation before scheduling
+resumes. The disposable Debian qualification test covers metadata preservation and
+scan-lock handoff; Compose/API/volume recovery and cross-host migration require
+separate procedures.
+
 To run the API locally, install its dependencies and start it from the repository root:
 
 Use the same owner-only `.env` setup shown in the Docker Compose section first.

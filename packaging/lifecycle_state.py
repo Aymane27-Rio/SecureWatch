@@ -2,6 +2,7 @@
 """Capture and verify content and metadata for disposable package lifecycle tests."""
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -29,6 +30,12 @@ def fingerprint(path):
         "mode": stat.S_IMODE(info.st_mode),
         "uid": info.st_uid,
         "gid": info.st_gid,
+        "xattrs": {
+            name: base64.b64encode(
+                os.getxattr(path, name, follow_symlinks=False)
+            ).decode("ascii")
+            for name in sorted(os.listxattr(path, follow_symlinks=False))
+        },
     }
     if stat.S_ISREG(info.st_mode):
         record["kind"] = "file"
