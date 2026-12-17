@@ -7,6 +7,11 @@ Unreleased are development work and do not declare a stable release.
 
 ### Fixed
 
+- Correct dashboard language, history-list semantics, collapsed-navigation labels
+  and CSV accessible names. Add keyboard skip/focus support, result announcements,
+  and labelled event scrolling/disclosures; improve advisory-label contrast.
+- Contain narrow-screen table overflow, keep expanded guidance in view while
+  scrolling, and distinguish failed/unloaded report counts from a valid empty scan.
 - Bound local mail submission with a configurable 15-second default and forced
   termination after a one-second grace. Retain reports and continue webhook/API
   delivery after timeouts; reject invalid limits or missing timeout support
@@ -46,6 +51,8 @@ Unreleased are development work and do not declare a stable release.
 
 ### Maintenance
 
+- Add pinned Chromium/axe browser qualification for dashboard keyboard workflows,
+  downloads, error states and narrow layouts, required by CI and release creation.
 - Document and package native CLI backup/restore instructions. Extend disposable
   Debian lifecycle qualification with a real archive/restore cycle, metadata and
   link checks, scan-lock handoff and post-restore validation. Record xattrs/POSIX

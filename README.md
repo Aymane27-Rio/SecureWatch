@@ -279,6 +279,30 @@ root, `SECUREWATCH_DISPOSABLE_TEST=1`, and a Docker/Podman container marker; the
 is intended for disposable containers, where it modifies and removes SecureWatch.
 Systemd timer execution remains a host/VM validation step.
 
+Dashboard qualification uses Node.js 24 and pinned Playwright/axe tooling:
+
+```bash
+cd frontend
+npm ci
+npx playwright install chromium --only-shell
+npm test
+npm run test:browser
+```
+
+CI browser checks run on Ubuntu 24.04 with Playwright's dependency installer.
+They exercise the production build with synthetic API responses: keyboard focus,
+filters, disclosures, persona guidance, pagination, CSV contents, empty/error states,
+and narrow layouts at 320/375 px. Axe checks the rendered views, including expanded
+guidance. Release draft creation requires this browser job as well as the existing
+verification job. Test results/traces contain synthetic data and are ignored by Git.
+
+For each release candidate, also review keyboard use with a real API, browser zoom,
+contrast in the deployed theme, and a native screen reader. Verify report selection,
+announced result counts, visible focus, horizontal table scrolling, and exported
+rows against the selected filters. These human checks remain part of qualification;
+automated scans cover only some accessibility issues, as explained in the
+[Playwright accessibility guide](https://playwright.dev/docs/accessibility-testing).
+
 CI and release verification also audit the resolved Python runtime/development
 environment with `python -m pip_audit --strict --progress-spinner off`. Both API
 requirement files are installed for that check. Known advisories and audit failures

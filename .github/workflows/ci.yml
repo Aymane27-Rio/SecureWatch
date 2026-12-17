@@ -385,7 +385,7 @@ jobs:
         run: docker compose --profile alternate-api down --volumes --remove-orphans
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend
@@ -406,6 +406,12 @@ jobs:
 
       - name: Build dashboard
         run: npm run build
+
+      - name: Install Chromium for browser qualification
+        run: npx playwright install --with-deps chromium --only-shell
+
+      - name: Check dashboard keyboard, accessibility and narrow layouts
+        run: npm run test:browser
 
   alpine-source-audit:
     runs-on: ubuntu-latest

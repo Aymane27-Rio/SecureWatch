@@ -21,6 +21,8 @@ frontend/yarn-debug.log*
 frontend/yarn-error.log*
 frontend/pnpm-lock.yaml
 frontend/yarn.lock
+frontend/test-results/
+frontend/playwright-report/
 
 # python 
 .pytest_cache/

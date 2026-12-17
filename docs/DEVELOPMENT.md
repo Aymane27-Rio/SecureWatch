@@ -474,6 +474,35 @@ consistency. Their qualification and the manual usability/release gates remain
 separate. The earlier Kali evidence is unchanged; no new recovery commands have
 been run on the maintainer's host. VERSION remains `0.5.0-rc.1`.
 
+## Qualification follow-up: dashboard accessibility and browser workflows
+
+The browser review of the merged recovery base found missing document language,
+invalid report-list children, a collapsed navigation link without a name, a CSV
+label that omitted its visible wording, and page-wide overflow on small screens.
+Expanded guidance also exposed low-contrast labels. Fix the rendered semantics,
+focus navigation, result announcements and contained scrolling. Keep unavailable
+report data distinct from a valid zero-event scan. Preserve filtering, comparison,
+persona advice and export behavior.
+
+Add exact Playwright/axe development dependencies and locked Chromium browser
+checks against the production build with synthetic API routes. Cover keyboard skip
+navigation, disclosure relationships, focus after clearing/resetting search,
+persona selection, pagination, report switching, filtered CSV contents, loading,
+failure and empty states. Check 320/375/1280-pixel layouts and expanded guidance
+with axe. Browser traces and screenshots are synthetic, local test artifacts.
+
+The browser platform is Ubuntu 24.04 with Node 24 and the Playwright-specified
+Chromium engine. CI's existing frontend job and a required release browser job run
+the checks; native/API CI continues on its existing platforms. Release creation
+depends on both the main verification and browser jobs. The test server binds
+loopback, all report responses are fixtures, and no live API credentials are used.
+
+Limits: these checks do not establish full WCAG conformance or cover every browser,
+locale, report shape or assistive device. Human screen-reader, zoom and real-API
+usability checks remain candidate gates, alongside the other deployment/recovery
+limits already recorded. This is a usability/reliability fix; VERSION remains
+`0.5.0-rc.1` and no release is published by this increment.
+
 ## Mandatory release gates
 
 - One candidate revision with no unresolved release-blocking defects and an

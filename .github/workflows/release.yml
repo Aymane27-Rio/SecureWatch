@@ -119,9 +119,32 @@ jobs:
         if: always()
         run: docker compose --profile alternate-api down --volumes --remove-orphans
 
+  browser-checks:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install Chromium for browser qualification
+        run: npx playwright install --with-deps chromium --only-shell
+
+      - name: Check dashboard keyboard, accessibility and narrow layouts
+        run: npm run test:browser
+
   create-release:
     runs-on: ubuntu-latest
-    needs: verify
+    needs: [verify, browser-checks]
     permissions:
       contents: write
     steps:
