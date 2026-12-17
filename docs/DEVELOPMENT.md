@@ -260,8 +260,9 @@ and reports already created by the smoke test. It changes a configuration commen
 and mode, creates a fixture with UID/GID 65534 and mode 0640, and uses
 `packaging/lifecycle_state.py` to snapshot content hashes, file types, link targets,
 ownership and modes. It verifies all recorded paths, allowing new artifacts.
-Modification times, ACLs, extended attributes and external symlink targets are not
-compared. Failures report affected paths/fields without file contents and keep the
+The recovery increment below adds xattrs, including POSIX ACLs, to these snapshots.
+Modification times and external symlink targets are not compared by the manifest.
+Failures report affected paths/fields without file contents and keep the
 private work directory until the disposable container is cleaned up.
 
 The upgrade package uses the next patch number with a `-lifecycle.1` suffix so its
@@ -443,6 +444,35 @@ neither is available. Regression fixtures cover both GNU command names alongside
 a rejected alternative, as well as a non-GNU-only PATH. Keep the actual ignored-TERM
 child cleanup and lock-release assertions. `ubuntu-latest` remains enabled; the
 fix addresses the runtime selection rather than bypassing the affected platform.
+
+## Qualification follow-up: native recovery procedure
+
+The native package previously had preservation tests and private backups from the
+Kali validation, but no tested restore procedure. `docs/RECOVERY.md` now documents
+quiescence, private archive/checksum creation, same-version/same-host staged
+restoration, quarantine of current data and post-restore checks. Native packages
+include the guide under `/usr/share/doc/securewatch/docs/RECOVERY.md`.
+
+The existing disposable Debian lifecycle helper now backs up configuration and
+data after its upgrade/remove/reinstall cycle. It restores into empty destinations
+and checks original hashes, ownership, modes, symlinks, hardlinks, user xattrs and
+a numeric POSIX ACL. Lifecycle manifests record xattrs with private base64 values;
+failure diagnostics name affected fields without disclosing attribute contents.
+ACL tooling is a qualification dependency, not a new application dependency.
+
+Keep both the original and staged scan locks held while publishing the restored
+tree. Verify that a concurrent scan returns 75 until the restored lock is released,
+then validate strict integrity, HTML regeneration and a fresh no-delivery scan.
+Post-backup data remains in the private quarantine and is absent from restored
+storage. CI and release verification invoke the same guarded helper; failed runs
+retain private diagnostics until their disposable container is removed.
+
+Scope: default native paths, trusted archives, same-host Debian recovery and the
+container filesystem used for qualification. This does not establish actual
+systemd quiescence, reboot/cross-host/SELinux recovery, or Compose/API/volume backup
+consistency. Their qualification and the manual usability/release gates remain
+separate. The earlier Kali evidence is unchanged; no new recovery commands have
+been run on the maintainer's host. VERSION remains `0.5.0-rc.1`.
 
 ## Mandatory release gates
 

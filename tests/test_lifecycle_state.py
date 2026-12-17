@@ -1,6 +1,7 @@
 """Lifecycle snapshots detect content, metadata, link and removal regressions."""
 
 import importlib.util
+import errno
 import json
 import os
 import shutil
@@ -54,6 +55,28 @@ class LifecycleStateTests(unittest.TestCase):
             path.chmod(0o600)
             root.chmod(0o755)
             with self.assertRaisesRegex(ValueError, "mode"):
+                lifecycle.verify(records)
+
+    def test_extended_attributes_are_recorded_and_changes_do_not_expose_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "private.json"
+            path.write_text("private")
+            try:
+                os.setxattr(path, "user.securewatch-test", b"sensitive-original-value")
+            except OSError as error:
+                if error.errno in (errno.ENOTSUP, errno.EOPNOTSUPP):
+                    self.skipTest("fixture filesystem does not support user xattrs")
+                raise
+            records = lifecycle.snapshot([root])
+            self.assertIn("user.securewatch-test", records[str(path)]["xattrs"])
+            lifecycle.verify(records)
+            os.setxattr(path, "user.securewatch-test", b"sensitive-changed-value")
+            with self.assertRaisesRegex(ValueError, "xattrs") as failure:
+                lifecycle.verify(records)
+            self.assertNotIn("sensitive", str(failure.exception))
+            os.removexattr(path, "user.securewatch-test")
+            with self.assertRaisesRegex(ValueError, "xattrs"):
                 lifecycle.verify(records)
 
     def test_ownership_mismatch_is_checked_without_privileged_chown(self):

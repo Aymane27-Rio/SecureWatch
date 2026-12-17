@@ -128,14 +128,14 @@ jobs:
           mkdir -p /tmp/securewatch-debs
           cp "$deb_file" /tmp/securewatch-debs/
 
-      - name: Install, exercise, and validate Debian package lifecycle
+      - name: Install, exercise, and validate Debian lifecycle and recovery
         env:
           SECUREWATCH_DISPOSABLE_TEST: "1"
         run: |
           apt-get update
           deb_file="$(find /tmp/securewatch-debs -maxdepth 1 -type f -name 'securewatch_*.deb' -print -quit)"
           test -n "$deb_file"
-          apt-get install -y --no-install-recommends "$deb_file"
+          apt-get install -y --no-install-recommends acl "$deb_file"
           bash packaging/smoke-test-installed.sh "$(cat VERSION)"
           bash packaging/test-deb-lifecycle.sh "$deb_file"
 

@@ -46,6 +46,10 @@ Unreleased are development work and do not declare a stable release.
 
 ### Maintenance
 
+- Document and package native CLI backup/restore instructions. Extend disposable
+  Debian lifecycle qualification with a real archive/restore cycle, metadata and
+  link checks, scan-lock handoff and post-restore validation. Record xattrs/POSIX
+  ACLs in private lifecycle manifests; install ACL tooling only in qualification.
 - Audit resolved Python runtime/development dependencies in CI and release
   verification with pinned pip-audit tooling and strict failure handling. Install
   both API manifests in that environment and run frontend unit tests before the
