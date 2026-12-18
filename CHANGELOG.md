@@ -5,7 +5,10 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
-No changes recorded yet.
+### Fixed
+
+- Match prerelease Debian download filenames in release notes and `SHA256SUMS`.
+  Keep the package's internal `~` version for correct Debian upgrade ordering.
 
 ## 0.5.0-rc.2
 

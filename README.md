@@ -321,9 +321,14 @@ Use the [GitHub Issues page](https://github.com/Aymane27-Rio/SecureWatch/issues/
 
 ## Releases
 
-Release versions use semantic version tags. Use a suffix for pre-releases, for example `v0.5.0-rc.2`; use `v0.5.0` for a stable release. Before tagging the current candidate, require green `main` CI and the pre-tag human checks in the [qualification checklist](docs/RELEASE_QUALIFICATION.md) against its exact merged revision. Review the tag workflow and draft before publication.
+Release versions use semantic version tags. Use a suffix for pre-releases, for example `v0.5.0-rc.2`; use `v0.5.0` for a stable release. Before tagging each candidate, require green `main` CI and the pre-tag human checks in the [qualification checklist](docs/RELEASE_QUALIFICATION.md) against its exact merged revision. Review the tag workflow and draft before publication.
 
 Pushing a `v*` tag runs the release workflow. The tag must match `VERSION`; the workflow rebuilds and install-tests the Debian package and tests the RPM on Fedora and openSUSE Tumbleweed, generates checksums, and creates a GitHub draft with version-correct install instructions and release notes. Tags containing a suffix are marked as pre-releases; a tag such as `v0.4.0` creates a stable release draft. Review the draft and publish it from the GitHub Releases page.
+
+For a prerelease, the downloadable Debian filename uses a dot before the suffix
+(for example, `securewatch_0.5.0.rc.2_all.deb`), while its internal Debian
+package version uses a tilde (`0.5.0~rc.2`) for upgrade ordering. Release notes
+and `SHA256SUMS` use the downloadable filename.
 
 ## Project layout
 

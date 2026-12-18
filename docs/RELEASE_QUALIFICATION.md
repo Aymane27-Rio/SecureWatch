@@ -1,12 +1,15 @@
 # 0.5.0 release qualification
 
-The next candidate is `0.5.0-rc.2`. Its version in `VERSION`, changelog and
-rendered release notes must agree. A passing pull request qualifies only the
-revision it tested. Record the merged commit SHA; require green `main` CI and
-complete the pre-tag human checks against that revision before pushing
-`v0.5.0-rc.2`. The tag triggers release-specific checks and a draft. Review
-their results and the draft assets before publication. A stable `v0.5.0` tag
-needs a separate decision after candidate feedback and any fixes.
+`0.5.0-rc.2` was published as a prerelease from commit
+`14110fc1b88bbd03fe50e469aecf424e376cb59b`.
+Use this checklist for the next candidate and the first stable release. Its
+version in `VERSION`, changelog and rendered release notes must agree. A passing
+pull request qualifies only the revision it tested. Record the merged commit
+SHA; require green `main` CI and complete the pre-tag human checks against that
+revision before pushing a new release tag. The tag triggers release-specific
+checks and a draft. Review their results and the draft assets before
+publication. A stable `v0.5.0` tag needs a separate decision after candidate
+feedback and any fixes.
 
 This checklist is a procedure, not a claim that the candidate has passed. Keep
 test output, image/toolchain versions, package hashes, and any redacted host

@@ -219,10 +219,11 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           version="${RELEASE_TAG#v}"
+          package_dir="$RUNNER_TEMP/securewatch-release-packages"
+          bash packaging/prepare-release-assets.sh "$package_dir"
+          (cd "$package_dir" && sha256sum --check --quiet SHA256SUMS)
           bash packaging/render-release-notes.sh \
             "$version" "$RUNNER_TEMP/securewatch-release-notes.md"
-          cd "$RUNNER_TEMP/securewatch-release-packages"
-          sha256sum securewatch_*.deb securewatch-*.rpm > SHA256SUMS
 
       - name: Create draft release
         env:
