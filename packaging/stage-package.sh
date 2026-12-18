@@ -53,6 +53,8 @@ install -m 0644 "$root/docs/DEVELOPMENT.md" \
   "$staging_root/usr/share/doc/securewatch/docs/DEVELOPMENT.md"
 install -m 0644 "$root/docs/RECOVERY.md" \
   "$staging_root/usr/share/doc/securewatch/docs/RECOVERY.md"
+install -m 0644 "$root/docs/RELEASE_QUALIFICATION.md" \
+  "$staging_root/usr/share/doc/securewatch/docs/RELEASE_QUALIFICATION.md"
 install -m 0644 "$root/packaging/securewatch.conf" \
   "$staging_root/etc/securewatch/securewatch.conf"
 install -m 0644 "$root/systemd/securewatch.service" "$root/systemd/securewatch.timer" \

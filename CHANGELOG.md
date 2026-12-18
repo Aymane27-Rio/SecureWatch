@@ -5,6 +5,14 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
+No changes recorded yet.
+
+## 0.5.0-rc.2
+
+This candidate includes changes made after `0.5.0-rc.1`. It is not a stable
+release; see [the qualification checklist](docs/RELEASE_QUALIFICATION.md) for
+the evidence required before tagging or publishing it.
+
 ### Fixed
 
 - Correct dashboard language, history-list semantics, collapsed-navigation labels
