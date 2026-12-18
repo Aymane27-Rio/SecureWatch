@@ -2,8 +2,11 @@
 
 ## Current architecture and status
 
-The version file remains `0.5.0-rc.1`. Work on main after that tag is development
-work, not a declaration that the release candidate or 1.0.0 is stable.
+The version file is `0.5.0-rc.2` for the next candidate. Preparation on main
+does not mean that the candidate has passed qualification, been tagged, or been
+published. The first planned stable release is `0.5.0`; the broader `1.0.0`
+milestones remain longer-term goals. See [the candidate qualification checklist](RELEASE_QUALIFICATION.md)
+for the remaining gates.
 
 | Component | Responsibility and boundary |
 | --- | --- |
