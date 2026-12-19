@@ -156,7 +156,17 @@ audit through the runner. Journald, rotated logs, and centralized authentication
 sources are not read by this parser. Package smoke checks require an auth outcome
 but allow an explicitly unavailable source on systems without these log files.
 
-AIDE exit codes 1 through 7 indicate file differences and are reported as integrity findings; scanner errors such as a configuration failure are reported as failed audit coverage. SecureWatch selects `/etc/aide/aide.conf` or `/etc/aide.conf` when present; set `AIDE_CONFIG` in the scan environment for a custom path. AIDE needs a database initialized from a trusted system state before it can check files. rkhunter runs in warnings-only mode so its warnings can be counted without exposing its full output in reports. During `--no-delivery` scans, SecureWatch also suppresses mail configured in rkhunter itself.
+AIDE exit codes 1 through 7 indicate file differences and are reported as
+integrity findings. When AIDE explicitly reports that its configured input
+database file is missing, SecureWatch reports unavailable coverage with the
+AIDE exit code, without including the database path. Other scanner errors,
+such as a configuration failure, remain failed audit coverage. SecureWatch
+selects `/etc/aide/aide.conf` or `/etc/aide.conf` when present; set
+`AIDE_CONFIG` in the scan environment for a custom path. AIDE needs a database
+initialized from a trusted system state before it can check files. rkhunter
+runs in warnings-only mode so its warnings can be counted without exposing its
+full output in reports. During `--no-delivery` scans, SecureWatch also
+suppresses mail configured in rkhunter itself.
 
 When OpenSSH server is installed, scans inspect its effective configuration with `sshd -T -C` for four representative connection contexts: root and a regular account (`nobody`), each from loopback and a reserved external IPv4 address. The audit reads the configured listener ports and checks up to four of them, so `Match LocalPort` rules on nonstandard ports are included. If more than four ports are configured, the report marks the port audit incomplete. This check is read-only and does not open a network connection or modify SSH configuration. The samples do not exhaust every username, source or destination address, IPv6 route, or hostname that may match your rules; review context-specific rules for your environment. Findings identify the sample context and port. Missing OpenSSH is reported as an unavailable optional check.
 

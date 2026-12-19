@@ -10,10 +10,11 @@ test('separates failed, partial, and unavailable Linux audit checks', () => {
     {category: 'integrity', summary: 'Tracked file could not be verified'},
     {category: 'network', summary: 'Listening port audit unavailable'},
     {category: 'malware', summary: 'rkhunter not installed'},
+    {category: 'integrity', summary: 'AIDE input database missing'},
   ]
   const result = summarizeCoverage(events)
 
-  assert.deepEqual(result.counts, {failed: 1, partial: 2, unavailable: 2})
+  assert.deepEqual(result.counts, {failed: 1, partial: 2, unavailable: 3})
   assert.deepEqual(result.issues.map((item) => item.event), events)
 })
 

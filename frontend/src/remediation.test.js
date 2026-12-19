@@ -337,6 +337,7 @@ test('integrity guidance excludes clean, incomplete, and malformed audits', () =
     ['Tracked file could not be verified', {path: '/etc/example.conf', reason: 'permission denied'}],
     ['AIDE check failed', {exit_code: 18}],
     ['AIDE not installed', {}],
+    ['AIDE input database missing', {reason: 'missing_input_database', exit_code: 18}],
     ['Tracked file changed since baseline', {path: '/etc/example.conf', changes: []}],
     ['Tracked file changed since baseline', {path: '/etc/example.conf', changes: ['hash']}],
     ['Tracked file is missing', {path: ''}],

@@ -71,7 +71,7 @@ green automation.
 
 | Area | Current boundary |
 | --- | --- |
-| Audit | Optional tools and sources can be absent or fail. Authentication parsing covers supported current files, not journald or rotated logs. AIDE requires an initialized database. Findings and severity are advisory. |
+| Audit | Optional tools and sources can be absent or fail. Authentication parsing covers supported current files, not journald or rotated logs. AIDE requires an initialized database; a recognized missing input database is unavailable coverage, while other scanner errors remain failures. Findings and severity are advisory. |
 | Host operations | No automatic remediation. Default timer is opt-in. Host scans can be lengthy when optional scanners run and some package checks may contact repositories. |
 | Recovery | Native same-host default configuration/data is documented and tested in a disposable Debian container. Custom paths, cross-host migration, Compose `.env`, API SQLite and monitoring volumes need separate recovery plans. |
 | Dashboard | Automated browser tests use synthetic API routes and one pinned Chromium engine. Screen-reader, zoom and real-API acceptance remain human checks. |

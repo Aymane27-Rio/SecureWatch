@@ -30,8 +30,11 @@ if command -v aide >/dev/null 2>&1; then
   fi
 
   # AIDE uses bits 1, 2, and 4 for new, removed, and changed files.
+  # Recognize only an explicit missing input-database error; other errors fail.
   if [ "$check_status" -ge 1 ] && [ "$check_status" -le 7 ]; then
     echo "{\"ts\":\"$TS\",\"host\":\"$HOST\",\"category\":\"integrity\",\"severity\":3,\"summary\":\"AIDE found differences\",\"data\":{\"exit_code\":$check_status}}"
+  elif [ "$check_status" -ne 0 ] && grep -Eq '^[[:space:]]*ERROR: .*No such file or directory.*database_in=' "$aide_output"; then
+    echo "{\"ts\":\"$TS\",\"host\":\"$HOST\",\"category\":\"integrity\",\"severity\":1,\"summary\":\"AIDE input database missing\",\"data\":{\"reason\":\"missing_input_database\",\"exit_code\":$check_status}}"
   elif [ "$check_status" -ne 0 ]; then
     echo "{\"ts\":\"$TS\",\"host\":\"$HOST\",\"category\":\"integrity\",\"severity\":2,\"summary\":\"AIDE check failed\",\"data\":{\"exit_code\":$check_status}}"
   else

@@ -57,6 +57,21 @@ class InstalledPackageScanValidationTests(unittest.TestCase):
         )
         self.assertIn("auth", validator.validate_events(events)["categories"])
 
+    def test_missing_aide_database_is_unavailable_but_other_errors_fail(self):
+        events = valid_scan_events()
+        events.append(
+            {
+                "category": "integrity",
+                "severity": 1,
+                "summary": "AIDE input database missing",
+                "data": {"reason": "missing_input_database", "exit_code": 18},
+            }
+        )
+        validator.validate_events(events)
+        events[-1]["summary"] = "AIDE check failed"
+        with self.assertRaisesRegex(ValueError, "AIDE check failed"):
+            validator.validate_events(events)
+
     def test_accepts_findings_and_optional_unavailable_checks(self):
         events = valid_scan_events()
         events.append(

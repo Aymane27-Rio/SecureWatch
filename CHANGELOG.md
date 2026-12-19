@@ -7,6 +7,8 @@ Unreleased are development work and do not declare a stable release.
 
 ### Fixed
 
+- Report an explicitly missing AIDE input database as unavailable audit coverage,
+  while preserving generic failures for other AIDE errors.
 - Match prerelease Debian download filenames in release notes and `SHA256SUMS`.
   Keep the package's internal `~` version for correct Debian upgrade ordering.
 
