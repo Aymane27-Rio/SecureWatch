@@ -913,6 +913,27 @@ class ShellScriptTests(unittest.TestCase):
                 text=True,
                 env=env,
             )
+            env["AIDE_OUTPUT"] = (
+                "ERROR: /etc/aide/aide.conf:10: open (read-only) failed for file "
+                "'/var/lib/aide/aide.db': No such file or directory "
+                "(line: 'database_in=file:/var/lib/aide/aide.db')"
+            )
+            env["AIDE_EXIT_CODE"] = "18"
+            missing_database = subprocess.run(
+                ["bash", str(script)],
+                capture_output=True,
+                check=False,
+                text=True,
+                env=env,
+            )
+            env["AIDE_OUTPUT"] = "database read failed: permission denied"
+            unreadable_database = subprocess.run(
+                ["bash", str(script)],
+                capture_output=True,
+                check=False,
+                text=True,
+                env=env,
+            )
             command_args = args_file.read_text(encoding="utf-8").splitlines()
 
         self.assertEqual(differences.returncode, 0)
@@ -926,6 +947,19 @@ class ShellScriptTests(unittest.TestCase):
         self.assertIn('"summary":"AIDE check failed"', failure.stdout)
         self.assertIn('"exit_code":17', failure.stdout)
         self.assertNotIn("AIDE no differences", failure.stdout)
+        self.assertEqual(missing_database.returncode, 0)
+        missing_event = json.loads(missing_database.stdout)
+        self.assertEqual(missing_event["summary"], "AIDE input database missing")
+        self.assertEqual(missing_event["severity"], 1)
+        self.assertEqual(
+            missing_event["data"],
+            {"reason": "missing_input_database", "exit_code": 18},
+        )
+        self.assertNotIn("/var/lib/aide/aide.db", missing_database.stdout)
+        self.assertEqual(unreadable_database.returncode, 0)
+        self.assertEqual(
+            json.loads(unreadable_database.stdout)["summary"], "AIDE check failed"
+        )
         self.assertEqual(command_args, ["--check", "--config", str(config_file)])
 
     def test_scan_writes_private_artifacts_to_configured_directories(self):
