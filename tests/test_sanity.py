@@ -1303,6 +1303,10 @@ class WorkflowSecurityTests(unittest.TestCase):
             "validate_scan_report.py:/tmp/validate_scan_report.py:ro", workflow
         )
         self.assertIn("packaging/render-release-notes.sh", workflow)
+        self.assertIn(
+            'bash packaging/prepare-release-assets.sh "$package_dir"', workflow
+        )
+        self.assertIn("sha256sum --check --quiet SHA256SUMS", workflow)
         self.assertIn("@RPM_VERSION@", release_notes)
         self.assertIn("@RPM_RELEASE@", release_notes)
         self.assertIn("@RELEASE_CHANNEL@", release_notes)
@@ -1324,9 +1328,10 @@ class WorkflowSecurityTests(unittest.TestCase):
     def test_release_note_renderer_formats_stable_and_prerelease_assets(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            for version, channel, rpm_release in (
-                ("0.4.0", "stable release", "1"),
-                ("0.4.0-alpha.1", "pre-release", "0.alpha.1"),
+            for version, channel, deb_asset_version, rpm_release in (
+                ("0.4.0", "stable release", "0.4.0", "1"),
+                ("0.4.0-alpha.1", "pre-release", "0.4.0.alpha.1", "0.alpha.1"),
+                ("0.5.0-rc.2", "pre-release", "0.5.0.rc.2", "0.rc.2"),
             ):
                 output = root / f"release-{version}.md"
                 result = subprocess.run(
@@ -1344,11 +1349,70 @@ class WorkflowSecurityTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 notes = output.read_text(encoding="utf-8")
                 self.assertIn(f"This {channel} makes SecureWatch", notes)
+                self.assertIn(f"securewatch_{deb_asset_version}_all.deb", notes)
                 self.assertIn(
                     f"securewatch-{version.split('-')[0]}-{rpm_release}.noarch.rpm",
                     notes,
                 )
                 self.assertNotRegex(notes, r"@[A-Z_]+@")
+
+    def test_release_assets_match_downloaded_names_and_checksum_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for name, source_deb, published_deb in (
+                ("stable", "securewatch_0.5.0_all.deb", "securewatch_0.5.0_all.deb"),
+                (
+                    "prerelease",
+                    "securewatch_0.5.0~rc.2_all.deb",
+                    "securewatch_0.5.0.rc.2_all.deb",
+                ),
+            ):
+                with self.subTest(name=name):
+                    package_dir = Path(temp) / name
+                    package_dir.mkdir()
+                    (package_dir / source_deb).write_bytes(b"Debian package contents")
+                    rpm_name = "securewatch-0.5.0-0.rc.2.noarch.rpm"
+                    (package_dir / rpm_name).write_bytes(b"RPM package contents")
+
+                    command = [
+                        "bash",
+                        str(ROOT / "packaging" / "prepare-release-assets.sh"),
+                        str(package_dir),
+                    ]
+                    result = subprocess.run(command, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(
+                        (package_dir / published_deb).read_bytes(),
+                        b"Debian package contents",
+                    )
+                    self.assertEqual(
+                        sorted(path.name for path in package_dir.glob("*.deb")),
+                        [published_deb],
+                    )
+                    manifest = package_dir / "SHA256SUMS"
+                    self.assertEqual(
+                        [
+                            line.split("  ", 1)[1]
+                            for line in manifest.read_text().splitlines()
+                        ],
+                        [published_deb, rpm_name],
+                    )
+                    checked = subprocess.run(
+                        ["sha256sum", "--check", manifest.name],
+                        cwd=package_dir,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(checked.returncode, 0, checked.stderr)
+
+                    repeated = subprocess.run(command, capture_output=True, text=True)
+                    self.assertEqual(repeated.returncode, 0, repeated.stderr)
+                    self.assertEqual(
+                        [
+                            line.split("  ", 1)[1]
+                            for line in manifest.read_text().splitlines()
+                        ],
+                        [published_deb, rpm_name],
+                    )
 
     def test_release_note_renderer_rejects_invalid_versions(self):
         with tempfile.TemporaryDirectory() as temp:
