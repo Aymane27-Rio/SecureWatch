@@ -80,3 +80,4 @@ green automation.
 The first stable `0.5.0` release can be scoped to the Linux native CLI and
 documented optional dashboard. Broader deployment recovery, other operating
 systems and automatic remediation are later work, with their own validation.
+See the [roadmap](ROADMAP.md) for the proposed sequence and acceptance criteria.

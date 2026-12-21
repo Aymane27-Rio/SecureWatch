@@ -6,7 +6,8 @@ The `0.5.0-rc.2` prerelease is published, and `VERSION` remains at that version
 until the next release is prepared. Changes on main after its tag are unreleased
 development work. The first planned stable release is `0.5.0`; the broader
 `1.0.0` milestones remain longer-term goals. See [the qualification checklist](RELEASE_QUALIFICATION.md)
-for the remaining gates.
+for the remaining gates and [the roadmap](ROADMAP.md) for work after the first
+stable Linux release.
 
 | Component | Responsibility and boundary |
 | --- | --- |
@@ -38,7 +39,7 @@ this does not replace the remaining release qualification gates.
 | 2 | Coverage and error consistency | Inventory module outcomes; reconcile CLI/dashboard/package classification with fixtures for clean, finding, failed, partial and unavailable states; make silent skips visible |
 | 3 | Installation and upgrade lifecycle | Validate fresh install, preserved configuration and state on upgrade, removal, opt-in timer startup/shutdown and package repeatability on the declared distro matrix |
 | 4 | Operator usability and remediation | Verify report/export consistency, keyboard and narrow-screen use, persona guidance and actionable diagnostics; any future host mutation needs explicit authorization, verification and rollback design |
-| 5 | Release qualification | Complete the mandatory gates below against one immutable candidate revision and retain results before tagging 1.0.0 |
+| 5 | Release qualification | Complete the mandatory gates below against one immutable candidate revision and retain results before tagging stable 0.5.0 |
 
 Each row is a bounded milestone, not a single combined implementation. Security
 defects and regressions take priority over advancing the plan. Windows/macOS and

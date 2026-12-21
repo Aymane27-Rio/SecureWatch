@@ -5,6 +5,11 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
+### Documentation
+
+- Record the post-stable roadmap for analyst data, company-host integration,
+  opt-in remediation, optional AI follow-up and ongoing UI acceptance.
+
 ### Fixed
 
 - Report an explicitly missing AIDE input database as unavailable audit coverage,
