@@ -16,6 +16,8 @@ See the [development and release plan](docs/DEVELOPMENT.md) for the current
 architecture and milestones. The [candidate qualification checklist](docs/RELEASE_QUALIFICATION.md)
 tracks the gates for the first stable `0.5.0`
 release; `1.0.0` remains a later milestone.
+The [roadmap](docs/ROADMAP.md) describes planned enterprise data, controlled
+remediation and ongoing UI work beyond the first stable release.
 Changes under development are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 Module output is validated before aggregation. Each generated event must include
