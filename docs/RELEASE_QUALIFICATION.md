@@ -2,7 +2,8 @@
 
 `0.5.0-rc.2` was published as a prerelease from commit
 `14110fc1b88bbd03fe50e469aecf424e376cb59b`.
-Use this checklist for the next candidate and the first stable release. Its
+`0.5.0-rc.3` is prepared for qualification but is not yet tagged or published.
+Use this checklist for that candidate and the first stable release. Its
 version in `VERSION`, changelog and rendered release notes must agree. A passing
 pull request qualifies only the revision it tested. Record the merged commit
 SHA; require green `main` CI and complete the pre-tag human checks against that

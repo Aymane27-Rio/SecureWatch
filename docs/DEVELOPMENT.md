@@ -2,9 +2,9 @@
 
 ## Current architecture and status
 
-The `0.5.0-rc.2` prerelease is published, and `VERSION` remains at that version
-until the next release is prepared. Changes on main after its tag are unreleased
-development work. The first planned stable release is `0.5.0`; the broader
+The `0.5.0-rc.2` prerelease is published. `VERSION` is `0.5.0-rc.3` for the next
+candidate; preparation does not mean it has passed qualification, been tagged or
+been published. The first planned stable release is `0.5.0`; the broader
 `1.0.0` milestones remain longer-term goals. See [the qualification checklist](RELEASE_QUALIFICATION.md)
 for the remaining gates and [the roadmap](ROADMAP.md) for work after the first
 stable Linux release.
