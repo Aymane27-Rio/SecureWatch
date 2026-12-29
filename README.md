@@ -1,6 +1,20 @@
 # SecureWatch
 
-SecureWatch is a modular Linux security monitoring toolkit. It runs local checks, parses authentication logs, creates JSON and HTML reports, and can display scan data in a web dashboard with Prometheus and Grafana.
+SecureWatch audits Linux hosts, tracks scan coverage and finding changes, and provides private reports with advisory remediation guidance. It runs local checks, parses authentication logs, creates JSON and HTML reports, and can display scan data in a web dashboard with Prometheus and Grafana.
+
+## Dashboard preview
+
+These screenshots show the actual React dashboard with synthetic scan data.
+
+![SecureWatch dashboard with scan history, severity overview, coverage summary, and finding changes](docs/images/dashboard-overview.png)
+
+**Coverage gaps:** the dashboard identifies checks that failed, ran partially, or were unavailable.
+
+![Expanded audit coverage panel showing unavailable AIDE and authentication-log checks](docs/images/audit-coverage.png)
+
+**Advisory guidance:** open a finding to review evidence and guidance for a selected persona. SecureWatch does not change the host.
+
+![SSH finding details with developer guidance and observed and suggested settings](docs/images/remediation-guidance.png)
 
 ## Features
 
