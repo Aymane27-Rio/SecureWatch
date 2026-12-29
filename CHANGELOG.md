@@ -5,7 +5,10 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
-No changes recorded yet.
+### Maintenance
+
+- Reuse a complete draft release when a tag workflow is rerun. Refuse duplicate
+  or partial drafts and verify existing asset SHA-256 digests before proceeding.
 
 ## 0.5.0-rc.5
 
