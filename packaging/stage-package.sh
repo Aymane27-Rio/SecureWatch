@@ -24,6 +24,7 @@ mkdir -p \
   "$staging_root/usr/lib/securewatch/python" \
   "$staging_root/usr/share/doc/securewatch" \
   "$staging_root/usr/share/doc/securewatch/docs" \
+  "$staging_root/usr/share/doc/securewatch/docs/images" \
   "$staging_root/usr/bin" \
   "$staging_root/usr/lib/systemd/system" \
   "$staging_root/etc/securewatch" \
@@ -48,6 +49,8 @@ install -m 0644 "$root/frontend/src/coverage-rules.json" \
   "$staging_root/usr/lib/securewatch/python/coverage-rules.json"
 install -m 0644 "$root/LICENSE" "$staging_root/usr/share/doc/securewatch/LICENSE"
 install -m 0644 "$root/README.md" "$staging_root/usr/share/doc/securewatch/README.md"
+install -m 0644 "$root/docs/images/"*.png \
+  "$staging_root/usr/share/doc/securewatch/docs/images/"
 install -m 0644 "$root/CHANGELOG.md" "$staging_root/usr/share/doc/securewatch/CHANGELOG.md"
 install -m 0644 "$root/docs/DEVELOPMENT.md" \
   "$staging_root/usr/share/doc/securewatch/docs/DEVELOPMENT.md"

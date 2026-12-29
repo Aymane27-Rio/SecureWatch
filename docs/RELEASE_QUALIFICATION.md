@@ -1,9 +1,9 @@
 # 0.5.0 release qualification
 
-`0.5.0-rc.2` was published as a prerelease from commit
-`14110fc1b88bbd03fe50e469aecf424e376cb59b`.
-`v0.5.0-rc.3` has since been tagged. Use this checklist for subsequent
-candidates and the first stable release. Their
+`0.5.0-rc.3` was published as a prerelease from commit
+`07522baee0f440563b5b830a8e329e6723d5498d`.
+`0.5.0-rc.4` is prepared for qualification. Use this checklist for this
+candidate and the first stable release. Their
 version in `VERSION`, changelog and rendered release notes must agree. A passing
 pull request qualifies only the revision it tested. Record the merged commit
 SHA; require green `main` CI and complete the pre-tag human checks against that
@@ -31,8 +31,10 @@ keys must stay out of the repository and public release assets.
 | Release assets | Draft `.deb`, `.rpm`, `SHA256SUMS`, rendered notes and install filenames match the candidate; inspect the draft before publication. |
 
 CI and the release workflow run the mandatory automated checks. The release
-workflow creates a draft only after its jobs pass. CI checks on a PR do not
-establish that a subsequently merged commit or tag passed the same workflow.
+workflow creates a draft after verification and package install tests, then
+publishes GHCR images. All release jobs must pass before publication. CI checks
+on a PR do not establish that a subsequently merged commit or tag passed the same
+workflow.
 Same-toolchain repeatability does not prove reproducibility across distributions
 or builders.
 
@@ -41,7 +43,7 @@ or builders.
 Record the host, installed candidate package version, date, command results and
 redacted observations. Do not overwrite or publish existing private host data.
 The maintainer's December 13 Kali lifecycle test used an earlier source revision;
-it is useful history, but it does not qualify `0.5.0-rc.2`.
+it is useful history, but it does not qualify `0.5.0-rc.4`.
 
 1. Review `securewatch doctor`, `integrity verify --strict`, a native
    `scan --no-delivery`, and regenerated `report` on a supported host. Check
