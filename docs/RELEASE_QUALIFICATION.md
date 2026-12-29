@@ -2,8 +2,8 @@
 
 `0.5.0-rc.2` was published as a prerelease from commit
 `14110fc1b88bbd03fe50e469aecf424e376cb59b`.
-`0.5.0-rc.3` is prepared for qualification but is not yet tagged or published.
-Use this checklist for that candidate and the first stable release. Its
+`v0.5.0-rc.3` has since been tagged. Use this checklist for subsequent
+candidates and the first stable release. Their
 version in `VERSION`, changelog and rendered release notes must agree. A passing
 pull request qualifies only the revision it tested. Record the merged commit
 SHA; require green `main` CI and complete the pre-tag human checks against that
@@ -25,6 +25,7 @@ keys must stay out of the repository and public release assets.
 | Python and shell | CI Python 3.11 tests, Black, Flake8, compile and shell syntax results; resolved Python audit result. |
 | Dashboard | Node 24 locked install, unit tests, production build, npm audit, and pinned Chromium/axe browser checks on Ubuntu 24.04. |
 | APIs and Compose | Authenticated/unauthenticated API responses, Compose build/start/stop, health and NGINX configuration checks from the release workflow. |
+| Prebuilt containers | For release tags containing the GHCR workflow, confirm all three versioned images were published, then anonymously pull them and start `docker-compose.quickstart.yml` on Linux x86_64. Record image digests and health results. |
 | Native packages | Two byte-identical builds per package in one toolchain, SHA-256 sums, package metadata, and installed CLI/report scans on Debian, Ubuntu, Kali, Fedora and openSUSE as applicable. Record toolchain, image and Python versions. |
 | Lifecycle and recovery | Disposable Debian upgrade/removal/reinstallation and native archive/restore results, including preserved state and scan-lock handoff. Record any host/VM service and timer evidence separately. |
 | Release assets | Draft `.deb`, `.rpm`, `SHA256SUMS`, rendered notes and install filenames match the candidate; inspect the draft before publication. |
@@ -62,6 +63,13 @@ it is useful history, but it does not qualify `0.5.0-rc.2`.
 5. Review install/configuration/backup instructions, issue intake and the
    candidate's release notes against the actual packages. Make a deliberate call
    on each known limitation below and any new defect before publication.
+6. If this candidate publishes GHCR images, set the exporter, webapi and
+   frontend container packages to **Public** in GitHub package settings. From
+   an unauthenticated Docker client, pull each image using the exact release
+   tag. Start the quickstart Compose stack with a temporary `.env` and private
+   data directories; confirm the dashboard, API authorization and health
+   checks. Stop it and remove test volumes afterward. Do not publish the
+   release while its advertised images are inaccessible.
 
 If a gate fails, fix it on a new revision and repeat affected checks. If the
 candidate was already tagged, use a new prerelease number for changed code; do

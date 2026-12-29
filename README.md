@@ -56,6 +56,28 @@ if [ ! -f .env ]; then
   )
 fi
 chmod 600 .env
+```
+
+To use prebuilt images for a **published release** on Linux x86_64, set its
+version tag and start the quickstart stack. The exporter, API and dashboard
+images must all be public in GHCR before this command can pull them:
+
+```bash
+export SECUREWATCH_IMAGE_TAG='<published-release-tag>'
+docker compose -f docker-compose.quickstart.yml pull
+docker compose -f docker-compose.quickstart.yml up -d --wait
+```
+
+For example, a published `v0.5.0` release uses
+`SECUREWATCH_IMAGE_TAG=v0.5.0`. The quickstart uses the same private data
+directories, loopback ports, API key and monitoring images as the source-build
+stack. It does not run host scans inside the containers; run the CLI on the host
+to generate reports. Stop this stack with
+`docker compose -f docker-compose.quickstart.yml down`.
+
+To build the SecureWatch images from this checkout instead, run:
+
+```bash
 docker compose up --build -d
 ```
 

@@ -49,7 +49,9 @@ jobs:
         run: bash -n scripts/securewatch.sh modules/*.sh packaging/*.sh
 
       - name: Validate Compose config
-        run: docker compose config --quiet
+        run: |
+          docker compose config --quiet
+          SECUREWATCH_IMAGE_TAG="$GITHUB_REF_NAME" docker compose -f docker-compose.quickstart.yml config --quiet
 
       - name: Pull pinned monitoring images
         run: docker compose pull prometheus grafana
@@ -141,6 +143,99 @@ jobs:
 
       - name: Check dashboard keyboard, accessibility and narrow layouts
         run: npm run test:browser
+
+  publish-containers:
+    runs-on: ubuntu-latest
+    needs: [create-release]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate version tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Expected a semantic version tag such as v0.5.0 or v0.5.0-rc.4"
+            exit 1
+          fi
+          test "${RELEASE_TAG#v}" = "$(cat VERSION)"
+
+      - name: Build and smoke-test release images
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          repository="${GITHUB_REPOSITORY,,}"
+          owner="${repository%/*}"
+          project="${repository#*/}"
+          source_url="https://github.com/${GITHUB_REPOSITORY}"
+          for service in exporter webapi frontend; do
+            case "$service" in
+              exporter) dockerfile=Dockerfile; context=. ;;
+              webapi) dockerfile=webapi/Dockerfile; context=. ;;
+              frontend) dockerfile=frontend/Dockerfile; context=frontend ;;
+            esac
+            image="ghcr.io/$owner/$project-$service:$RELEASE_TAG"
+            docker build --pull --file "$dockerfile" \
+              --label "org.opencontainers.image.source=$source_url" \
+              --label "org.opencontainers.image.version=${RELEASE_TAG#v}" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --tag "$image" "$context"
+            case "$service" in
+              exporter)
+                docker run --rm --entrypoint python3 "$image" \
+                  /app/python/audit_coverage.py --help > /dev/null ;;
+              webapi)
+                docker run --rm --entrypoint python3 "$image" \
+                  /app/python/audit_coverage.py --help > /dev/null ;;
+              frontend)
+                docker run --rm \
+                  --env WEBAPI_API_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
+                  "$image" nginx -t ;;
+            esac
+          done
+
+      - name: Smoke-test quickstart stack with locally built images
+        env:
+          SECUREWATCH_IMAGE_TAG: ${{ github.ref_name }}
+          WEBAPI_API_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+          GRAFANA_ADMIN_PASSWORD: "0000000000000000000000000000000000000000000000000000000000000000"
+        run: |
+          install -d -m 700 data/logs data/reports data/state
+          export SECUREWATCH_UID="$(id -u)" SECUREWATCH_GID="$(id -g)"
+          docker compose -f docker-compose.quickstart.yml pull prometheus grafana
+          docker compose -f docker-compose.quickstart.yml up -d --no-build --pull never --wait --wait-timeout 180
+          curl --fail --silent http://127.0.0.1:3000/ > /dev/null
+          curl --fail --silent http://127.0.0.1:8000/hello > /dev/null
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8000/reports)" = 401
+          curl --fail --silent --header "X-API-Key: $WEBAPI_API_KEY" http://127.0.0.1:8000/reports > /dev/null
+
+      - name: Stop quickstart stack and remove test volumes
+        if: always()
+        env:
+          SECUREWATCH_IMAGE_TAG: ${{ github.ref_name }}
+          WEBAPI_API_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+          GRAFANA_ADMIN_PASSWORD: "0000000000000000000000000000000000000000000000000000000000000000"
+        run: docker compose -f docker-compose.quickstart.yml down --volumes --remove-orphans
+
+      - name: Publish release images to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          repository="${GITHUB_REPOSITORY,,}"
+          owner="${repository%/*}"
+          project="${repository#*/}"
+          for service in exporter webapi frontend; do
+            docker push "ghcr.io/$owner/$project-$service:$RELEASE_TAG"
+          done
+          docker logout ghcr.io
 
   create-release:
     runs-on: ubuntu-latest
