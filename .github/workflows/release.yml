@@ -322,13 +322,5 @@ jobs:
           RELEASE_NOTES: ${{ runner.temp }}/securewatch-release-notes.md
           PACKAGE_DIR: ${{ runner.temp }}/securewatch-release-packages
         run: |
-          release_flags=(--draft --notes-file "$RELEASE_NOTES")
-          if [[ "$RELEASE_TAG" == *-* ]]; then
-            release_flags+=(--prerelease)
-          fi
-          gh release create "$RELEASE_TAG" \
-            --title "SecureWatch ${RELEASE_TAG#v}" \
-            "${release_flags[@]}" \
-            "$PACKAGE_DIR"/securewatch_*.deb \
-            "$PACKAGE_DIR"/securewatch-*.rpm \
-            "$PACKAGE_DIR/SHA256SUMS"
+          bash packaging/create-draft-release.sh \
+            "$RELEASE_TAG" "$RELEASE_NOTES" "$PACKAGE_DIR"
