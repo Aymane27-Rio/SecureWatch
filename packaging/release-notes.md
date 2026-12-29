@@ -4,6 +4,11 @@ This @RELEASE_CHANNEL@ makes SecureWatch available as a native Linux package for
 
 ### Highlights
 
+- Use versioned prebuilt exporter, API, and dashboard images with
+  `docker-compose.quickstart.yml` on Linux x86_64. The three GHCR packages must
+  be public before anonymous pulls; follow the README quickstart instructions.
+- Preview scan comparisons, coverage gaps, and persona guidance in the README
+  using screenshots made with synthetic scan data.
 - Compare scans to identify new, persistent, and resolved findings, with severity changes tracked separately.
 - See reported failed, partial, and unavailable audit checks, and export filtered dashboard events to CSV.
 - Distinguish a missing AIDE input database from other AIDE failures without

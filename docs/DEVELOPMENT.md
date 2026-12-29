@@ -2,7 +2,7 @@
 
 ## Current architecture and status
 
-The `0.5.0-rc.2` prerelease is published. `VERSION` is `0.5.0-rc.3` for the next
+The `0.5.0-rc.3` prerelease is published. `VERSION` is `0.5.0-rc.4` for the next
 candidate; preparation does not mean it has passed qualification, been tagged or
 been published. The first planned stable release is `0.5.0`; the broader
 `1.0.0` milestones remain longer-term goals. See [the qualification checklist](RELEASE_QUALIFICATION.md)

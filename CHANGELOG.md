@@ -7,6 +7,25 @@ Unreleased are development work and do not declare a stable release.
 
 No changes recorded yet.
 
+## 0.5.0-rc.4
+
+This candidate includes changes made after the published `0.5.0-rc.3`.
+It remains a prerelease pending the checks in
+[the qualification checklist](docs/RELEASE_QUALIFICATION.md).
+
+### Added
+
+- Publish versioned GHCR images for the exporter, API, and dashboard after
+  release qualification. Add a Compose quickstart using those images and a
+  release gate for public pulls and a working stack.
+- Show the dashboard's scan comparison, audit coverage gaps, and advisory
+  guidance near the top of the README with synthetic-data screenshots.
+
+### Fixed
+
+- Include the README screenshots in native package documentation so image links
+  work when the README is read from an installed package.
+
 ## 0.5.0-rc.3
 
 This candidate includes changes made after `0.5.0-rc.2`. It is not a stable
