@@ -2,9 +2,10 @@
 
 `0.5.0-rc.3` was published as a prerelease from commit
 `07522baee0f440563b5b830a8e329e6723d5498d`.
-`0.5.0-rc.4` is prepared for qualification. Use this checklist for this
-candidate and the first stable release. Their
-version in `VERSION`, changelog and rendered release notes must agree. A passing
+`0.5.0-rc.4` was tagged but its GHCR publishing job failed; do not publish its
+draft or reuse its tag. `0.5.0-rc.5` is prepared for qualification. Use this
+checklist for this candidate and the first stable release. Their version in
+`VERSION`, changelog and rendered release notes must agree. A passing
 pull request qualifies only the revision it tested. Record the merged commit
 SHA; require green `main` CI and complete the pre-tag human checks against that
 revision before pushing a new release tag. The tag triggers release-specific

@@ -7,11 +7,23 @@ Unreleased are development work and do not declare a stable release.
 
 No changes recorded yet.
 
+## 0.5.0-rc.5
+
+This candidate follows the tagged but unpublished `0.5.0-rc.4`. Its runtime
+scanner and dashboard code are unchanged from `0.5.0-rc.3`; the release
+workflow still needs successful validation before publication.
+
+### Fixed
+
+- Test the dashboard NGINX configuration inside the running Compose stack, where
+  the `webapi` upstream hostname resolves. A standalone container test blocked
+  RC4's GHCR publishing job before any images were pushed.
+
 ## 0.5.0-rc.4
 
 This candidate includes changes made after the published `0.5.0-rc.3`.
-It remains a prerelease pending the checks in
-[the qualification checklist](docs/RELEASE_QUALIFICATION.md).
+Its tag was pushed, but the GHCR smoke test failed and this candidate was not
+published. The corrected workflow is part of `0.5.0-rc.5`.
 
 ### Added
 
