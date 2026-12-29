@@ -340,7 +340,9 @@ jobs:
         run: bash -n scripts/securewatch.sh modules/*.sh packaging/*.sh
 
       - name: Validate Compose config
-        run: docker compose config --quiet
+        run: |
+          docker compose config --quiet
+          SECUREWATCH_IMAGE_TAG=v0.5.0-test docker compose -f docker-compose.quickstart.yml config --quiet
 
       - name: Pull pinned monitoring images
         run: docker compose pull prometheus grafana
