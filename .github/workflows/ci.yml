@@ -382,9 +382,34 @@ jobs:
           curl --fail --silent --user "admin:$GRAFANA_ADMIN_PASSWORD" http://127.0.0.1:3001/api/user > /dev/null
           curl --fail --silent --head http://127.0.0.1:3000/ | grep --ignore-case --quiet '^Content-Security-Policy:'
 
+      - name: Tag locally built images for quickstart validation
+        run: |
+          for service in exporter webapi frontend; do
+            image_id="$(docker compose images -q "$service")"
+            test -n "$image_id"
+            docker tag "$image_id" "ghcr.io/aymane27-rio/securewatch-$service:v0.5.0-test"
+          done
+
       - name: Stop Compose stack and remove test volumes
         if: always()
         run: docker compose --profile alternate-api down --volumes --remove-orphans
+
+      - name: Smoke-test quickstart with locally built images
+        env:
+          SECUREWATCH_IMAGE_TAG: v0.5.0-test
+        run: |
+          docker compose -f docker-compose.quickstart.yml up -d --no-build --pull never --wait --wait-timeout 180
+          docker compose -f docker-compose.quickstart.yml exec -T frontend nginx -t
+          curl --fail --silent http://127.0.0.1:3000/ > /dev/null
+          curl --fail --silent http://127.0.0.1:8000/hello > /dev/null
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8000/reports)" = 401
+          curl --fail --silent --header "X-API-Key: $WEBAPI_API_KEY" http://127.0.0.1:8000/reports > /dev/null
+
+      - name: Stop quickstart stack and remove test volumes
+        if: always()
+        env:
+          SECUREWATCH_IMAGE_TAG: v0.5.0-test
+        run: docker compose -f docker-compose.quickstart.yml down --volumes --remove-orphans
 
   frontend:
     runs-on: ubuntu-24.04

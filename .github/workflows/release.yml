@@ -159,7 +159,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "Expected a semantic version tag such as v0.5.0 or v0.5.0-rc.4"
+            echo "Expected a semantic version tag such as v0.5.0 or v0.5.0-rc.5"
             exit 1
           fi
           test "${RELEASE_TAG#v}" = "$(cat VERSION)"
@@ -186,16 +186,9 @@ jobs:
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
               --tag "$image" "$context"
             case "$service" in
-              exporter)
+              exporter|webapi)
                 docker run --rm --entrypoint python3 "$image" \
                   /app/python/audit_coverage.py --help > /dev/null ;;
-              webapi)
-                docker run --rm --entrypoint python3 "$image" \
-                  /app/python/audit_coverage.py --help > /dev/null ;;
-              frontend)
-                docker run --rm \
-                  --env WEBAPI_API_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
-                  "$image" nginx -t ;;
             esac
           done
 
@@ -209,6 +202,7 @@ jobs:
           export SECUREWATCH_UID="$(id -u)" SECUREWATCH_GID="$(id -g)"
           docker compose -f docker-compose.quickstart.yml pull prometheus grafana
           docker compose -f docker-compose.quickstart.yml up -d --no-build --pull never --wait --wait-timeout 180
+          docker compose -f docker-compose.quickstart.yml exec -T frontend nginx -t
           curl --fail --silent http://127.0.0.1:3000/ > /dev/null
           curl --fail --silent http://127.0.0.1:8000/hello > /dev/null
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8000/reports)" = 401

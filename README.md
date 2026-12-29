@@ -369,7 +369,7 @@ Use the [GitHub Issues page](https://github.com/Aymane27-Rio/SecureWatch/issues/
 
 ## Releases
 
-Release versions use semantic version tags. Use a suffix for pre-releases, for example `v0.5.0-rc.4`; use `v0.5.0` for a stable release. Before tagging each candidate, require green `main` CI and the pre-tag human checks in the [qualification checklist](docs/RELEASE_QUALIFICATION.md) against its exact merged revision. Review the tag workflow and draft before publication.
+Release versions use semantic version tags. Use a suffix for pre-releases, for example `v0.5.0-rc.5`; use `v0.5.0` for a stable release. Before tagging each candidate, require green `main` CI and the pre-tag human checks in the [qualification checklist](docs/RELEASE_QUALIFICATION.md) against its exact merged revision. Review the tag workflow and draft before publication.
 
 Pushing a `v*` tag runs the release workflow. The tag must match `VERSION`; the workflow rebuilds and install-tests the Debian package and tests the RPM on Fedora and openSUSE Tumbleweed, generates checksums, and creates a GitHub draft with version-correct install instructions and release notes. It then builds, smoke-tests, and publishes the three GHCR images. Tags containing a suffix are marked as pre-releases; a tag such as `v0.5.0` creates a stable release draft. Review all release jobs, make the images public, verify anonymous pulls, and then publish the draft from the GitHub Releases page.
 
