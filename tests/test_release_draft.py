@@ -9,7 +9,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "packaging/create-draft-release.sh"
 
@@ -54,7 +53,13 @@ class ReleaseDraftTests(unittest.TestCase):
             PATH=f"{self.bin_dir}:{env['PATH']}",
         )
         return subprocess.run(
-            ["bash", str(SCRIPT), "v0.5.0-rc.6", str(self.notes), str(self.package_dir)],
+            [
+                "bash",
+                str(SCRIPT),
+                "v0.5.0-rc.6",
+                str(self.notes),
+                str(self.package_dir),
+            ],
             env=env,
             text=True,
             capture_output=True,
