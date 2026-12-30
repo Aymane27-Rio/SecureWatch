@@ -1,7 +1,7 @@
 # SecureWatch roadmap
 
 This roadmap describes intended work, not shipped features or release promises.
-The published `0.5.0-rc.3` is a Linux prerelease. The first planned stable
+The published `0.5.0-rc.5` is a Linux prerelease. The first planned stable
 release is `0.5.0`, scoped to the native Linux CLI and documented optional
 dashboard. Its release decision follows the [qualification checklist](RELEASE_QUALIFICATION.md)
 against one candidate revision. New enterprise and remediation features do not
