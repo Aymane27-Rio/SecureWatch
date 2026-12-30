@@ -373,6 +373,17 @@ Release versions use semantic version tags. Use a suffix for pre-releases, for e
 
 Pushing a `v*` tag runs the release workflow. The tag must match `VERSION`; the workflow rebuilds and install-tests the Debian package and tests the RPM on Fedora and openSUSE Tumbleweed, generates checksums, and creates a GitHub draft with version-correct install instructions and release notes. It then builds, smoke-tests, and publishes the three GHCR images. Tags containing a suffix are marked as pre-releases; a tag such as `v0.5.0` creates a stable release draft. Review all release jobs, make the images public, verify anonymous pulls, and then publish the draft from the GitHub Releases page.
 
+From a source checkout, verify a published release's public package downloads,
+checksum manifest, tag commit, and anonymous Linux amd64 image manifests with:
+
+```bash
+python3 packaging/verify_published_release.py v0.5.0-rc.5
+```
+
+The verifier uses the Python standard library and does not require GitHub
+credentials. It checks image metadata and downloaded package bytes; a Docker
+Engine pull and working quickstart stack are separate release gates.
+
 For a prerelease, the downloadable Debian filename uses a dot before the suffix
 (for example, `securewatch_0.5.0.rc.2_all.deb`), while its internal Debian
 package version uses a tilde (`0.5.0~rc.2`) for upgrade ordering. Release notes

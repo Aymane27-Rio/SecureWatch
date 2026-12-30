@@ -1,10 +1,10 @@
 # 0.5.0 release qualification
 
-`0.5.0-rc.3` was published as a prerelease from commit
-`07522baee0f440563b5b830a8e329e6723d5498d`.
+`0.5.0-rc.5` is [published as a prerelease](https://github.com/Aymane27-Rio/SecureWatch/releases/tag/v0.5.0-rc.5)
+from commit `8cf9049961997b8ad1811a1d666dbec869ba6992`.
 `0.5.0-rc.4` was tagged but its GHCR publishing job failed; do not publish its
-draft or reuse its tag. `0.5.0-rc.5` is prepared for qualification. Use this
-checklist for this candidate and the first stable release. Their version in
+draft or reuse its tag. Use this checklist for the next candidate and the first
+stable release. Their version in
 `VERSION`, changelog and rendered release notes must agree. A passing
 pull request qualifies only the revision it tested. Record the merged commit
 SHA; require green `main` CI and complete the pre-tag human checks against that
@@ -13,10 +13,37 @@ checks and a draft. Review their results and the draft assets before
 publication. A stable `v0.5.0` tag needs a separate decision after candidate
 feedback and any fixes.
 
-This checklist is a procedure, not a claim that the candidate has passed. Keep
+This checklist is a procedure, not a claim that a stable candidate has passed. Keep
 test output, image/toolchain versions, package hashes, and any redacted host
 notes with the release record. Private reports, archives, configuration and API
 keys must stay out of the repository and public release assets.
+
+## RC5 evidence and remaining stable gates
+
+On December 30, 2026, the public release verifier passed for `v0.5.0-rc.5`.
+It resolved the tag to the commit above; downloaded the `.deb`, `.rpm`, and
+`SHA256SUMS`; matched package bytes against the checksum manifest and GitHub's
+recorded SHA-256 digests;
+and obtained anonymous GHCR manifests for the exporter, API, and dashboard with
+Linux amd64 entries. The manifest digests were:
+
+| Image | SHA-256 manifest digest |
+| --- | --- |
+| exporter | `10b12c100a5d03f8c34c9e5c9b8446c8da70b749bbd972996e86ce7dded9cfa8` |
+| webapi | `9336a1873b80f8d5360c29a9e47670f31b306c899fbfd69fc911a731144a00c7` |
+| frontend | `0c012c2fa3831c029f79e237171a81587f37264864cc738a23df9626c2d551f0` |
+
+The maintainer also installed RC5 on Kali, confirmed `doctor` was ready and
+`integrity verify --strict` reported no changes after the upgrade. The existing
+configuration and data were preserved, and the service and timer stayed
+disabled. These observations do not establish an RC5 full-scan result.
+
+Before tagging stable `0.5.0`, record a complete host scan and regenerated
+report for the exact stable candidate, controlled delivery results, a Docker
+Engine pull and quickstart run of the public images, and a real-API dashboard
+review. Resolve or explicitly accept the known coverage gaps and any feedback
+from prerelease users. The public-image verifier checks downloads and manifest
+metadata; it does not start containers or exercise the API.
 
 ## Candidate identity and automated gates
 
@@ -44,7 +71,7 @@ or builders.
 Record the host, installed candidate package version, date, command results and
 redacted observations. Do not overwrite or publish existing private host data.
 The maintainer's December 13 Kali lifecycle test used an earlier source revision;
-it is useful history, but it does not qualify `0.5.0-rc.4`.
+it is useful history, but it does not qualify `0.5.0-rc.5` or stable `0.5.0`.
 
 1. Review `securewatch doctor`, `integrity verify --strict`, a native
    `scan --no-delivery`, and regenerated `report` on a supported host. Check
