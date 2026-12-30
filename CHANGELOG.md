@@ -12,6 +12,14 @@ Unreleased are development work and do not declare a stable release.
 - Verify published package bytes, release tag identity, and anonymously available
   Linux amd64 container manifests with a read-only release qualification command.
 
+### Added
+
+- Inspect recent system-journal `sshd`, `sshd-session`, and `sudo` entries when
+  neither supported authentication log file exists. Bound journal reads and
+  report entry-limit truncation as partial audit coverage.
+- Write authentication audit output to a private temporary file and publish it
+  atomically, preserving existing output if publication fails.
+
 ## 0.5.0-rc.5
 
 This candidate follows the tagged but unpublished `0.5.0-rc.4`. Its runtime

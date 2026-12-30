@@ -184,15 +184,21 @@ Run `securewatch doctor` before a scan to check the Python version, required com
 The account check treats the expected `root` account as normal and flags additional accounts assigned UID 0. Malformed or unreadable account data is reported as incomplete instead of being treated as a clean result.
 
 Authentication parsing reads the first existing file among `/var/log/auth.log`
-and `/var/log/secure`. Every successful parse now includes an informational
-`Authentication log audit completed` event with the source path and SSH reporting
-threshold, alongside any findings. This describes completion of the supported
-pattern checks, not proof that authentication activity was safe. When neither
-file exists, `Authentication log audit unavailable` marks a coverage gap in JSON,
-HTML, and the dashboard. An inaccessible or unreadable source produces a failed
-audit through the runner. Journald, rotated logs, and centralized authentication
-sources are not read by this parser. Package smoke checks require an auth outcome
-but allow an explicitly unavailable source on systems without these log files.
+and `/var/log/secure`. If neither exists and `journalctl` is available, it reads
+system journal entries for `sshd`, `sshd-session`, and `sudo` from the last 24
+hours. The journal query examines at most the 2,000 newest matching entries and
+4 MiB of command output, with a 15-second timeout. Reaching the entry limit
+produces `Authentication journal audit partial` alongside findings; query errors
+become failed checks. If neither file nor a populated system journal is
+available, `Authentication log audit unavailable` marks the coverage gap.
+
+A completed event names the selected source and SSH reporting threshold. It
+means the supported patterns were checked in that source, not that all
+authentication activity was safe. The journal fallback does not include other
+identifiers, user journals, or centralized sources. Existing log files take
+priority over the journal; rotated log files are not inspected separately.
+Package smoke checks require an auth outcome but allow an explicitly
+unavailable source.
 
 AIDE exit codes 1 through 7 indicate file differences and are reported as
 integrity findings. When AIDE explicitly reports that its configured input

@@ -14,7 +14,7 @@ stable Linux release.
 | `bin/securewatch` | CLI dispatch, configuration paths, doctor and integrity commands |
 | `scripts/securewatch.sh` | Locking, private scan artifacts, HTML rendering and optional delivery |
 | `python/scan_runner.py`, `modules/` | Run Linux host checks and aggregate NDJSON events |
-| `python/log_parser.py` | Read current local SSH/sudo authentication logs |
+| `python/log_parser.py` | Read current local SSH/sudo authentication logs or bounded system-journal entries |
 | `python/report_io.py` | Validate event fields and bound imported report reads |
 | `python/report_generator.py` | Escape event content and generate private HTML reports |
 | `webapi/` | Authenticated API, atomic SQLite ingestion and scan history |
@@ -93,8 +93,9 @@ private; frontend classification and package validation cover the new outcome.
 Compatibility: consumers see an additional informational auth event on successful
 parses and a low-severity event for missing sources. Absence is a coverage gap, not
 an authentication attack. No changes to finding thresholds, imported report rules,
-scan exit codes, or log sources. Completion is limited to the supported patterns
-in the current local file; journald and rotated logs remain outside coverage.
+scan exit codes, or log sources. At this increment, completion was limited to
+supported patterns in the current local file; journald and rotated logs were
+outside its coverage.
 
 The second increment below addresses the shared classifications and terminal
 diagnostics. Neither increment qualifies a stable release.
@@ -226,7 +227,8 @@ the restored hourly calendar was inspected but not observed firing at the hour.
   did not exist. The failed-audit classification was confirmed by running AIDE
   directly. AIDE's database was not initialized during validation.
 - Neither supported authentication log was present. The scan reported
-  `Authentication log audit unavailable`; journald parsing remains outside scope.
+  `Authentication log audit unavailable`; journald parsing was outside that
+  revision's scope.
 - A successful scan exit demonstrated orchestration and HTML generation. The
   reported audit gaps remain unresolved host coverage, not clean audit results.
 - This host began with an installed package. Reinstallation with retained state

@@ -13,7 +13,7 @@ increments with its own tests, documentation and compatibility decision.
 ## 1. Complete the first stable Linux release
 
 - Resolve release-blocking defects found in prerelease feedback and record the
-  disposition of known audit gaps, including hosts without supported auth logs
+  disposition of known audit gaps, including hosts without supported auth sources
   or an initialized AIDE database.
 - Qualify the exact package and source revision on the declared platform matrix.
   Review private artifact permissions, failure reporting, upgrades, recovery,

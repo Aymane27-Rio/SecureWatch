@@ -1,5 +1,8 @@
 {
   "auth": {
+    "partial": [
+      "Authentication journal audit partial"
+    ],
     "unavailable": [
       "Authentication log audit unavailable"
     ]
