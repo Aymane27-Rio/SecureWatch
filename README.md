@@ -383,12 +383,27 @@ From a source checkout, verify a published release's public package downloads,
 checksum manifest, tag commit, and anonymous Linux amd64 image manifests with:
 
 ```bash
-python3 packaging/verify_published_release.py v0.5.0-rc.5
+python3 packaging/verify_published_release.py v0.5.0-rc.6
 ```
 
 The verifier uses the Python standard library and does not require GitHub
 credentials. It checks image metadata and downloaded package bytes; a Docker
 Engine pull and working quickstart stack are separate release gates.
+
+On a disposable Linux x86_64 host with Docker Engine and the Compose plugin,
+exercise the published images and quickstart stack with:
+
+```bash
+bash packaging/smoke-test-public-quickstart.sh v0.5.0-rc.6
+```
+
+The script verifies the public release, pulls its images into a temporary
+Compose project, checks the dashboard, API authorization, and monitoring health,
+then removes its test containers, volumes, and temporary files. It does not read
+the checkout's private `data/` directory or `.env`. A maintainer can run the
+same check on a disposable GitHub-hosted runner through **Actions → Public
+release quickstart → Run workflow**, entering the published tag. Podman is a
+separate runtime and does not satisfy this Docker Engine check.
 
 For a prerelease, the downloadable Debian filename uses a dot before the suffix
 (for example, `securewatch_0.5.0.rc.2_all.deb`), while its internal Debian

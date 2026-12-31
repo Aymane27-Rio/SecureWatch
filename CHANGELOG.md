@@ -5,12 +5,15 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
-No changes recorded yet.
+### Maintenance
+
+- Add a manual Docker Engine check that pulls published release images and runs
+  the quickstart stack in an isolated project, with cleanup after the test.
 
 ## 0.5.0-rc.6
 
-This candidate includes changes merged after the published `0.5.0-rc.5`.
-It is prepared for qualification; passing PR checks do not publish or qualify it.
+This prerelease includes changes merged after the published `0.5.0-rc.5`.
+It was published from commit `4879cc3ced435de362b9f790c634c889bda44338`.
 
 ### Maintenance
 

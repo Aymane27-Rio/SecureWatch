@@ -1,0 +1,27 @@
+name: Public release quickstart
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published SecureWatch release tag, such as v0.5.0-rc.6
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  public-quickstart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout verification source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Pull published images and smoke-test quickstart
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: bash packaging/smoke-test-public-quickstart.sh "$RELEASE_TAG"
