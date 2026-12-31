@@ -5,7 +5,8 @@ from commit `8cf9049961997b8ad1811a1d666dbec869ba6992`.
 `0.5.0-rc.4` was tagged but its GHCR publishing job failed; do not publish its
 draft or reuse its tag. `0.5.0-rc.6` is published as a prerelease from commit
 `4879cc3ced435de362b9f790c634c889bda44338`. Use this checklist for RC6
-and the first stable release.
+and the first stable release. `VERSION` is `0.5.0` for an untagged stable
+candidate; it has not yet passed qualification.
 The version in `VERSION`, changelog and rendered release notes must agree. A
 passing pull request qualifies only the revision it tested. Record the merged commit
 SHA; require green `main` CI and complete the pre-tag human checks against that
@@ -19,7 +20,7 @@ test output, image/toolchain versions, package hashes, and any redacted host
 notes with the release record. Private reports, archives, configuration and API
 keys must stay out of the repository and public release assets.
 
-## RC5 evidence and remaining stable gates
+## Prerelease evidence and remaining stable gates
 
 On December 30, 2026, the public release verifier passed for `v0.5.0-rc.5`.
 It resolved the tag to the commit above; downloaded the `.deb`, `.rpm`, and
@@ -38,6 +39,22 @@ The maintainer also installed RC5 on Kali, confirmed `doctor` was ready and
 configuration and data were preserved, and the service and timer stayed
 disabled. These observations do not establish an RC5 full-scan result.
 
+On December 31, 2026, the maintainer qualified the published
+[`v0.5.0-rc.6`](https://github.com/Aymane27-Rio/SecureWatch/releases/tag/v0.5.0-rc.6)
+candidate on Kali. The native upgrade preserved configuration and data; doctor,
+strict integrity verification, the private scan and regenerated HTML report
+passed. The scan produced 24 events with no failed or partial checks. AIDE was
+unavailable because its input database was not initialized; the authentication
+journal fallback completed after checking 17 entries. A timer-triggered scan,
+controlled local delivery, and a real-API dashboard review also passed. The
+maintainer reported no RC6 tester defects as of this date. The
+[`v0.5.0-rc.6` release workflow](https://github.com/Aymane27-Rio/SecureWatch/actions/runs/53043334802)
+passed all jobs. Public package downloads matched their checksum manifest, and
+anonymous GHCR manifests were available for the three Linux amd64 images.
+The [public quickstart workflow](https://github.com/Aymane27-Rio/SecureWatch/actions/runs/53047370158)
+pulled those exact images with Docker Engine, checked five healthy services and
+API/dashboard/monitoring endpoints, then removed the temporary stack.
+
 Before tagging stable `0.5.0`, record a complete host scan and regenerated
 report for the exact stable candidate, controlled delivery results, a Docker
 Engine pull and quickstart run of the public images, and a real-API dashboard
@@ -45,10 +62,9 @@ review. Resolve or explicitly accept the known coverage gaps and any feedback
 from prerelease users. The public-image verifier checks downloads and manifest
 metadata; it does not start containers or exercise the API.
 RC6 includes the authentication journal fallback and release-process changes
-made after RC5. The maintainer qualified its native package on Kali and reviewed
-the dashboard, public assets and release workflow. The public-image runtime
-check remains outstanding; repeat affected checks for the eventual stable
-revision.
+made after RC5. This evidence qualifies that prerelease, not the untagged stable
+candidate. Repeat version-sensitive and affected checks for the exact stable
+revision, and review any later feedback before tagging it.
 
 ## Candidate identity and automated gates
 

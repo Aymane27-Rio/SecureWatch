@@ -1,10 +1,9 @@
 # SecureWatch roadmap
 
 This roadmap describes intended work, not shipped features or release promises.
-The published `0.5.0-rc.6` is a Linux prerelease. The first planned stable
-release is `0.5.0`, scoped to the native Linux CLI and documented optional
-dashboard. Its release decision follows the
-[qualification checklist](RELEASE_QUALIFICATION.md)
+The published `0.5.0-rc.6` is a Linux prerelease. The untagged `0.5.0` candidate
+is scoped to the native Linux CLI and documented optional dashboard. Its stable
+release decision follows the [qualification checklist](RELEASE_QUALIFICATION.md)
 against one candidate revision. New enterprise and remediation features do not
 need to be added to that release to call its existing scope stable.
 

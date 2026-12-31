@@ -3,10 +3,11 @@
 ## Current architecture and status
 
 The `0.5.0-rc.6` prerelease is published with native packages and public GHCR
-images. Its tag and release workflow passed; public-image runtime qualification
-remains a separate gate. The `0.5.0-rc.4` tag's GHCR job failed before image
-publication. The first planned stable release is `0.5.0`; the broader `1.0.0`
-milestones remain longer-term goals. See [the qualification checklist](RELEASE_QUALIFICATION.md)
+images. Its tag, release workflow and public-image Docker Engine check passed.
+`VERSION` is `0.5.0` for an untagged stable candidate; it has not been qualified
+or published. The `0.5.0-rc.4` tag's GHCR job failed before image publication.
+The broader `1.0.0` milestones remain longer-term goals. See
+[the qualification checklist](RELEASE_QUALIFICATION.md)
 for the remaining gates and [the roadmap](ROADMAP.md) for work after the first
 stable Linux release.
 

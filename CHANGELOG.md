@@ -5,6 +5,15 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
+No changes recorded yet.
+
+## 0.5.0
+
+This is the first stable Linux release candidate, prepared from the published
+`0.5.0-rc.6` line. It is not tagged or published. The native CLI and optional
+dashboard remain within the documented Linux scope; qualification of the exact
+merged stable revision is required before release.
+
 ### Maintenance
 
 - Add a manual Docker Engine check that pulls published release images and runs

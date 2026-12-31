@@ -33,8 +33,8 @@ This @RELEASE_CHANNEL@ makes SecureWatch available as a native Linux package for
 - Navigate the dashboard by keyboard, review labelled result counts and details,
   and use contained event scrolling on narrow screens. Browser qualification uses
   synthetic reports and a pinned Chromium engine.
-- Match prerelease Debian download filenames in the install instructions and
-  checksum manifest while retaining the internal version's upgrade ordering.
+- Match Debian download filenames in the install instructions and checksum
+  manifest while retaining correct package upgrade ordering.
 
 ### Install
 
