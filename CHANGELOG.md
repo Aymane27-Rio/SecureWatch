@@ -11,6 +11,8 @@ Unreleased are development work and do not declare a stable release.
   or partial drafts and verify existing asset SHA-256 digests before proceeding.
 - Verify published package bytes, release tag identity, and anonymously available
   Linux amd64 container manifests with a read-only release qualification command.
+- Retry the openSUSE OSS repository through a direct listed mirror in disposable
+  CI containers when its default mirror refresh fails.
 
 ### Added
 

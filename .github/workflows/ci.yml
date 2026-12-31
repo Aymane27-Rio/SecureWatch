@@ -95,10 +95,12 @@ jobs:
             --volume "$package_dir:/packages:ro" \
             --volume "$GITHUB_WORKSPACE/packaging/smoke-test-installed.sh:/tmp/smoke-test-installed.sh:ro" \
             --volume "$GITHUB_WORKSPACE/packaging/validate_scan_report.py:/tmp/validate_scan_report.py:ro" \
+            --volume "$GITHUB_WORKSPACE/packaging/refresh-opensuse-ci-oss.sh:/tmp/refresh-opensuse-ci-oss.sh:ro" \
             --env SECUREWATCH_RELEASE_VERSION="$version" \
             opensuse/tumbleweed@sha256:873ddd8d2a548bbd38c9d8485bd710ab6d17d013cacb38a252005f634b3ab187 \
             bash -s <<'SH'
           set -euo pipefail
+          bash /tmp/refresh-opensuse-ci-oss.sh
           rpm_files=(/packages/securewatch-*.rpm)
           rpm_file="${rpm_files[0]}"
           test -n "$rpm_file"
@@ -250,7 +252,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install host dependencies
-        run: bash scripts/install.sh
+        run: |
+          bash packaging/refresh-opensuse-ci-oss.sh
+          bash scripts/install.sh
 
       - name: Exercise Zypper update and firewall checks
         run: |
