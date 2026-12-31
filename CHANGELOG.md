@@ -5,6 +5,13 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
+No changes recorded yet.
+
+## 0.5.0-rc.6
+
+This candidate includes changes merged after the published `0.5.0-rc.5`.
+It is prepared for qualification; passing PR checks do not publish or qualify it.
+
 ### Maintenance
 
 - Reuse a complete draft release when a tag workflow is rerun. Refuse duplicate
@@ -26,7 +33,8 @@ Unreleased are development work and do not declare a stable release.
 
 This candidate follows the tagged but unpublished `0.5.0-rc.4`. Its runtime
 scanner and dashboard code are unchanged from `0.5.0-rc.3`; the release
-workflow still needs successful validation before publication.
+workflow passed after the GHCR package permissions were corrected, and
+`0.5.0-rc.5` was published as a prerelease.
 
 ### Fixed
 

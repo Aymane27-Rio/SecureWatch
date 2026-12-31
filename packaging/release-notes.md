@@ -4,6 +4,10 @@ This @RELEASE_CHANNEL@ makes SecureWatch available as a native Linux package for
 
 ### Highlights
 
+- On hosts without supported authentication log files, inspect recent
+  `sshd`, `sshd-session`, and `sudo` system-journal entries within explicit
+  time, entry, and output limits. Report entry-limit truncation as partial
+  coverage. Publish authentication audit output privately and atomically.
 - Use versioned prebuilt exporter, API, and dashboard images with
   `docker-compose.quickstart.yml` on Linux x86_64. The three GHCR packages must
   be public before anonymous pulls; follow the README quickstart instructions.
@@ -13,9 +17,6 @@ This @RELEASE_CHANNEL@ makes SecureWatch available as a native Linux package for
 - See reported failed, partial, and unavailable audit checks, and export filtered dashboard events to CSV.
 - Distinguish a missing AIDE input database from other AIDE failures without
   putting its path in the report.
-- Audit recent `sshd`, `sshd-session`, and `sudo` system-journal entries when
-  supported authentication log files are absent; report entry-limit coverage
-  as partial rather than complete.
 - Get advisory next steps tailored to standard users, developers, and pentesters
   for SSH, authentication, rootkit-scanner, account, firewall, listening-port,
   package-update, and file-integrity findings.
@@ -58,8 +59,8 @@ SHA256 checksums for the downloadable packages are included in `SHA256SUMS`.
   those events and the local report before relying on the result. The auth parser
   reads supported current files and a bounded system-journal fallback, not
   rotated logs or centralized sources. AIDE needs an initialized database for
-  its optional check; a recognized missing database
-  is reported as unavailable coverage.
+  its optional check; a recognized missing database is reported as unavailable
+  coverage.
 - Guidance is advisory. SecureWatch does not automatically change firewall rules,
   accounts, SSH settings, or installed packages, and findings do not prove a host
   is compromised or secure.
