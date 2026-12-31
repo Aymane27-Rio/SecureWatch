@@ -389,7 +389,7 @@ test('authentication guidance explains failed-login and sudo evidence for each p
   const developer = getRemediation(sshEvent, 'developer')
   const pentester = getRemediation(sshEvent, 'pentester')
 
-  assert.equal(standard.setting, 'SSH authentication log')
+  assert.equal(standard.setting, 'SSH authentication records')
   assert.equal(standard.current, '5 failures from 192.0.2.20')
   assert.match(standard.explanation, /not a successful login/)
   assert.notEqual(standard.advice, developer.advice)
@@ -403,7 +403,7 @@ test('authentication guidance explains failed-login and sudo evidence for each p
     summary: 'Sudo authentication failures: 2',
     data: {count: 2},
   })
-  assert.equal(sudo.setting, 'Sudo authentication log')
+  assert.equal(sudo.setting, 'Sudo authentication records')
   assert.equal(sudo.current, '2 failures')
   assert.match(sudo.explanation, /which command was run/)
 })

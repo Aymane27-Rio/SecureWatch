@@ -302,8 +302,8 @@ export function getRemediation(event, persona = 'standard') {
 
       return {
         title: 'Review failed SSH authentication',
-        explanation: `SecureWatch counted ${data.count} matching failed-password entries from ${data.ip} in the current authentication log. They show failed attempts, not a successful login; log rotation affects what the scan sees.`,
-        setting: 'SSH authentication log',
+        explanation: `SecureWatch counted ${data.count} matching failed-password entries from ${data.ip} in the selected local authentication source. They show failed attempts, not a successful login. Log rotation or the journal time window may limit what the scan sees.`,
+        setting: 'SSH authentication records',
         current: `${data.count} failures from ${data.ip}`,
         recommended: 'Correlate surrounding failures with successful logins and expected automation before changing rate limits, access controls, or accounts',
         context: '',
@@ -324,8 +324,8 @@ export function getRemediation(event, persona = 'standard') {
 
     return {
       title: 'Review sudo authentication failures',
-      explanation: `SecureWatch counted ${data.count} sudo authentication failure entries in the current authentication log. This count does not show whether a user later authenticated or which command was run; log rotation affects what the scan sees.`,
-      setting: 'Sudo authentication log',
+      explanation: `SecureWatch counted ${data.count} sudo authentication failure entries in the selected local authentication source. This count does not show whether a user later authenticated or which command was run. Log rotation or the journal time window may limit what the scan sees.`,
+      setting: 'Sudo authentication records',
       current: `${data.count} failures`,
       recommended: 'Review surrounding sudo and session records to determine whether the failures were expected or tied to a privileged session',
       context: '',

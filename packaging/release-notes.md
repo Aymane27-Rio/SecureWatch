@@ -13,6 +13,9 @@ This @RELEASE_CHANNEL@ makes SecureWatch available as a native Linux package for
 - See reported failed, partial, and unavailable audit checks, and export filtered dashboard events to CSV.
 - Distinguish a missing AIDE input database from other AIDE failures without
   putting its path in the report.
+- Audit recent `sshd`, `sshd-session`, and `sudo` system-journal entries when
+  supported authentication log files are absent; report entry-limit coverage
+  as partial rather than complete.
 - Get advisory next steps tailored to standard users, developers, and pentesters
   for SSH, authentication, rootkit-scanner, account, firewall, listening-port,
   package-update, and file-integrity findings.
@@ -53,8 +56,9 @@ SHA256 checksums for the downloadable packages are included in `SHA256SUMS`.
 - Audit coverage depends on the host's tools and log sources. A scan can exit
   successfully while reporting failed, partial, or unavailable checks; review
   those events and the local report before relying on the result. The auth parser
-  reads supported current files, not journald or rotated logs. AIDE needs an
-  initialized database for its optional check; a recognized missing database
+  reads supported current files and a bounded system-journal fallback, not
+  rotated logs or centralized sources. AIDE needs an initialized database for
+  its optional check; a recognized missing database
   is reported as unavailable coverage.
 - Guidance is advisory. SecureWatch does not automatically change firewall rules,
   accounts, SSH settings, or installed packages, and findings do not prove a host

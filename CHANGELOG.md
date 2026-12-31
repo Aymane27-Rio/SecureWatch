@@ -11,6 +11,16 @@ Unreleased are development work and do not declare a stable release.
   or partial drafts and verify existing asset SHA-256 digests before proceeding.
 - Verify published package bytes, release tag identity, and anonymously available
   Linux amd64 container manifests with a read-only release qualification command.
+- Retry the openSUSE OSS repository through a direct listed mirror in disposable
+  CI containers when its default mirror refresh fails.
+
+### Added
+
+- Inspect recent system-journal `sshd`, `sshd-session`, and `sudo` entries when
+  neither supported authentication log file exists. Bound journal reads and
+  report entry-limit truncation as partial audit coverage.
+- Write authentication audit output to a private temporary file and publish it
+  atomically, preserving existing output if publication fails.
 
 ## 0.5.0-rc.5
 

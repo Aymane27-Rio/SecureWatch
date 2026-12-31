@@ -46,6 +46,7 @@ class AuditCoverageTests(unittest.TestCase):
             ("integrity", "Tracked file is missing"),
             ("integrity", "AIDE found differences"),
             ("auth", "Authentication log audit completed"),
+            ("auth", "Authentication journal audit completed"),
             ("auth", "Sudo authentication failures: 2"),
             ("network", "Listening port"),
         ):

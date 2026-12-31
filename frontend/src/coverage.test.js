@@ -54,6 +54,14 @@ test('missing authentication logs are unavailable while completed parsing is not
   assert.equal(result.issues[0].event, missing)
 })
 
+test('journal entry limits are partial coverage', () => {
+  const result = summarizeCoverage([
+    {category: 'auth', summary: 'Authentication journal audit partial'},
+    {category: 'auth', summary: 'Authentication journal audit completed'},
+  ])
+  assert.deepEqual(result.counts, {failed: 0, partial: 1, unavailable: 0})
+})
+
 test('accounts and total SSH time-budget failures have explicit coverage classifications', () => {
   const result = summarizeCoverage([
     {category: 'accounts', summary: 'Account database could not be read'},
