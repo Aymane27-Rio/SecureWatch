@@ -3,8 +3,9 @@
 `0.5.0-rc.5` is [published as a prerelease](https://github.com/Aymane27-Rio/SecureWatch/releases/tag/v0.5.0-rc.5)
 from commit `8cf9049961997b8ad1811a1d666dbec869ba6992`.
 `0.5.0-rc.4` was tagged but its GHCR publishing job failed; do not publish its
-draft or reuse its tag. `0.5.0-rc.6` is prepared for qualification, not yet
-tagged or published. Use this checklist for RC6 and the first stable release.
+draft or reuse its tag. `0.5.0-rc.6` is published as a prerelease from commit
+`4879cc3ced435de362b9f790c634c889bda44338`. Use this checklist for RC6
+and the first stable release.
 The version in `VERSION`, changelog and rendered release notes must agree. A
 passing pull request qualifies only the revision it tested. Record the merged commit
 SHA; require green `main` CI and complete the pre-tag human checks against that
@@ -44,9 +45,10 @@ review. Resolve or explicitly accept the known coverage gaps and any feedback
 from prerelease users. The public-image verifier checks downloads and manifest
 metadata; it does not start containers or exercise the API.
 RC6 includes the authentication journal fallback and release-process changes
-made after RC5. None of these are in the published RC5 binaries. Qualify the
-exact RC6 revision before tagging or publishing it; repeat affected checks for
-the eventual stable revision.
+made after RC5. The maintainer qualified its native package on Kali and reviewed
+the dashboard, public assets and release workflow. The public-image runtime
+check remains outstanding; repeat affected checks for the eventual stable
+revision.
 
 ## Candidate identity and automated gates
 
@@ -68,6 +70,15 @@ on a PR do not establish that a subsequently merged commit or tag passed the sam
 workflow.
 Same-toolchain repeatability does not prove reproducibility across distributions
 or builders.
+
+After a release is public and its GHCR packages are public, run
+`bash packaging/smoke-test-public-quickstart.sh TAG` on a disposable Linux
+x86_64 Docker Engine host, or dispatch **Public release quickstart** with that
+tag in GitHub Actions. The check downloads and verifies public release assets,
+pulls the published images, starts an isolated Compose project, checks the API,
+dashboard and monitoring endpoints, and removes test containers and volumes.
+Record its workflow URL or terminal output. It never substitutes for the
+candidate's host scan or human dashboard review.
 
 ## Human acceptance on the candidate
 

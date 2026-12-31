@@ -2,9 +2,9 @@
 
 ## Current architecture and status
 
-The `0.5.0-rc.5` prerelease is published with native packages and public GHCR
-images. `VERSION` is `0.5.0-rc.6` for the next candidate; preparation does not
-qualify, tag, or publish it. The `0.5.0-rc.4` tag's GHCR job failed before image
+The `0.5.0-rc.6` prerelease is published with native packages and public GHCR
+images. Its tag and release workflow passed; public-image runtime qualification
+remains a separate gate. The `0.5.0-rc.4` tag's GHCR job failed before image
 publication. The first planned stable release is `0.5.0`; the broader `1.0.0`
 milestones remain longer-term goals. See [the qualification checklist](RELEASE_QUALIFICATION.md)
 for the remaining gates and [the roadmap](ROADMAP.md) for work after the first
