@@ -11,6 +11,9 @@ Unreleased are development work and do not declare a stable release.
   a pull request template, and clearer issue routing.
 - Record the completed `0.5.0` release qualification and update development
   documents after publication.
+- Put the native CLI quickstart and coverage/drift summary at the top of the
+  README, move detailed operations into linked guides, and add a first-module
+  contribution path.
 
 ## 0.5.0
 

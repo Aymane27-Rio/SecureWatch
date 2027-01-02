@@ -17,8 +17,8 @@ privileges, so changes should be small enough to review and verify.
 ## Set up a development checkout
 
 Use Python 3.11 or newer and Node.js 24 for the dashboard. Host scans also need
-the Linux commands described in [README.md](README.md). Docker Engine and Compose
-are needed for local container checks.
+the Linux commands described in the [host audit guide](docs/HOST_AUDITS.md).
+Docker Engine and Compose are needed for local container checks.
 
 ```bash
 python3 -m venv .venv
@@ -63,5 +63,42 @@ For Python changes, run Black and Flake8 on the paths listed in
 `npm --prefix frontend run test:browser` after installing Playwright's Chromium
 dependencies, then review keyboard and narrow-layout behavior manually.
 Document checks you could not run rather than marking them as passed.
+
+## Repository map
+
+- `bin/securewatch` is the CLI entry point; `scripts/securewatch.sh` runs host
+  checks and assembles reports.
+- `modules/` holds individual Linux checks; `python/` contains the runner,
+  authentication parser, report generator, and Prometheus exporter.
+- `packaging/` builds native packages and checks installed behavior.
+- `webapi/` and `backend/` are the API implementations; `frontend/` is the
+  React dashboard, with Grafana assets under `dashboards/`.
+- `systemd/` contains optional scheduling units. `tests/` contains Python
+  checks, and frontend tests live beside their source.
+
+## A first audit module
+
+Start with a narrow, read-only check that has a clear outcome on supported
+Linux hosts. Existing scripts in `modules/` show the output format. To add a
+module:
+
+1. Add a Bash script in `modules/` and register its filename in the `MODULES`
+   tuple in `python/scan_runner.py`. The runner does not discover scripts
+   automatically. Package staging includes `modules/*.sh`.
+2. Emit one JSON object per line with string `ts`, `host`, `category`, and
+   `summary`, integer `severity` from 0 to 4, and an object in `data`. Use
+   synthetic values in tests. Do not include secrets or full command output.
+3. Define what clean, finding, unavailable, partial, and failed outcomes mean
+   for the check. Add new gap summaries to `frontend/src/coverage-rules.json`
+   so Python, the CLI, and the dashboard classify them consistently.
+4. Add focused tests for the module and runner boundary. Check the script with
+   `bash -n modules/your_module.sh`; use fixtures or a disposable host for
+   privileged behavior. Explain distribution-specific limits in the PR.
+
+For a smaller first contribution, improve a reproducible documentation example
+or add a focused test for an existing check. Browse issues labeled
+[`good first issue`](https://github.com/Aymane27-Rio/SecureWatch/labels/good%20first%20issue)
+when available; if the list is empty, propose a scoped task through the
+[feature request form](https://github.com/Aymane27-Rio/SecureWatch/issues/new/choose).
 
 By participating, you agree to the [code of conduct](CODE_OF_CONDUCT.md).
