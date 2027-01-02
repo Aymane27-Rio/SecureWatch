@@ -36,19 +36,30 @@ if [[ -z "${INTEGRITY_BASELINE:-}" ]]; then
 fi
 export INTEGRITY_BASELINE
 
-mkdir -p "$LOG_DIR" "$REPORT_DIR" "$STATE_DIR"
+if [[ "$EUID" -eq 0 ]]; then
+  # The scan runs external checks as root. Do not create reports or work files
+  # beneath a path another account can replace while the scan is running.
+  python3 "$ROOT/python/scan_storage.py" "$LOG_DIR" "$REPORT_DIR" "$STATE_DIR"
+else
+  mkdir -p "$LOG_DIR" "$REPORT_DIR" "$STATE_DIR"
+  if ! ( set -C; : > "$STATE_DIR/scan.lock" ) 2>/dev/null; then
+    if [[ -L "$STATE_DIR/scan.lock" || ! -f "$STATE_DIR/scan.lock" ]]; then
+      echo "SecureWatch scan lock is not a regular file." >&2
+      exit 1
+    fi
+  fi
+fi
 
 if ! command -v flock >/dev/null 2>&1; then
   echo "flock is required for scan locking; install util-linux." >&2
   exit 1
 fi
-exec 9>"$STATE_DIR/scan.lock"
+# Read-only opening cannot truncate a pre-existing lock or its target. The
+# privileged path was created and checked without following symlinks above.
+exec 9<"$STATE_DIR/scan.lock"
 if ! flock -n 9; then
   echo "A SecureWatch scan is already running." >&2
   exit 75
-fi
-if [[ "$EUID" -eq 0 ]]; then
-  chown --reference="$STATE_DIR" -- "$STATE_DIR/scan.lock"
 fi
 
 timestamp="$(date +%Y%m%d_%H%M%S)"
@@ -65,17 +76,12 @@ python3 "$ROOT/python/scan_runner.py" \
   --check-timeout "${SCAN_CHECK_TIMEOUT_SECONDS:-900}" \
   --max-output-bytes "${SCAN_CHECK_MAX_OUTPUT_BYTES:-4194304}"
 echo "[*] Wrote events: $out_json"
-if [[ "$EUID" -eq 0 && -f "$out_json" ]]; then
-  chown --reference="$LOG_DIR" -- "$out_json"
-fi
 
 # Render HTML while retaining JSON and alert delivery if rendering fails.
 report_failed=false
 report_file="$REPORT_DIR/report_${run_id}.html"
 if python3 "$ROOT/python/report_generator.py" --input "$out_json" --out "$report_file"; then
-  if [[ "$EUID" -eq 0 && -f "$report_file" ]]; then
-    chown --reference="$REPORT_DIR" -- "$report_file"
-  fi
+  :
 else
   report_failed=true
   echo "[!] HTML report generation failed; JSON scan retained at $out_json" >&2
@@ -122,8 +128,16 @@ if [[ "$no_delivery" == false ]] && [[ -n "${WEBAPI_INGEST_URL:-}" || -n "${WEBA
   if [[ -z "${WEBAPI_INGEST_URL:-}" || -z "${WEBAPI_API_KEY:-}" ]]; then
     delivery_failed=true
     echo "[!] API ingestion requires both WEBAPI_INGEST_URL and WEBAPI_API_KEY." >&2
-  elif curl --fail --silent --connect-timeout 5 --max-time 15 \
-    -X POST -H "X-API-Key: ${WEBAPI_API_KEY}" "${WEBAPI_INGEST_URL}" >/dev/null 2>&1; then
+  elif [[ "$WEBAPI_API_KEY" == *$'\r'* || "$WEBAPI_API_KEY" == *$'\n'* ]]; then
+    delivery_failed=true
+    echo "[!] API ingestion key contains an invalid header character." >&2
+  elif (
+    api_key="$WEBAPI_API_KEY"
+    unset WEBAPI_API_KEY
+    printf 'X-API-Key: %s\n' "$api_key" |
+      curl --fail --silent --connect-timeout 5 --max-time 15 \
+        -X POST --header @- "$WEBAPI_INGEST_URL" >/dev/null 2>&1
+  ); then
     :
   else
     status=$?

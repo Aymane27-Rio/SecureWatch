@@ -38,6 +38,10 @@ trap 'exit 143' TERM
 git -C "$root" show "$tag:docker-compose.quickstart.yml" > "$work/docker-compose.quickstart.yml"
 git -C "$root" show "$tag:prometheus.yml" > "$work/prometheus.yml"
 chmod 0644 "$work/docker-compose.quickstart.yml" "$work/prometheus.yml"
+if git -C "$root" cat-file -e "$tag:prometheus-alerts.yml" 2>/dev/null; then
+  git -C "$root" show "$tag:prometheus-alerts.yml" > "$work/prometheus-alerts.yml"
+  chmod 0644 "$work/prometheus-alerts.yml"
+fi
 install -d -m 0700 "$work/data" "$work/data/logs" "$work/data/reports" "$work/data/state"
 
 api_key="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"

@@ -5,6 +5,15 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
+### Security
+
+- Refuse privileged scans with untrusted storage paths, open the shared scan
+  lock without truncation, and avoid path-based chown after report writes.
+- Export report readability and freshness metrics, and alert when the latest
+  report is missing, invalid, unreadable, or stale.
+- Send the API ingestion key to curl through standard input instead of a
+  process argument, and reject header-breaking newline characters.
+
 ### Documentation
 
 - Add contributor, conduct, security, support, and accessibility guidance,

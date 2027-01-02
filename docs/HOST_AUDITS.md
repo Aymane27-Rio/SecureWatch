@@ -50,6 +50,9 @@ for those findings. Configure both `WEBAPI_INGEST_URL` and `WEBAPI_API_KEY` to r
 API ingestion after a scan, regardless of finding severity. Setting only one API
 value is a configuration error. Delivery remains optional when neither API value
 is set, and `--no-delivery` bypasses all delivery and its configuration checks.
+The API key is supplied to curl as a header through standard input, not a
+command-line argument or curl environment variable. Carriage returns and line
+feeds are rejected because they cannot be part of one HTTP header value.
 
 Local mail submission has a 15-second deadline. Set `MAIL_TIMEOUT_SECONDS` in the
 scan environment or configuration to a decimal integer from 1 to 300 seconds.
@@ -167,4 +170,13 @@ that escape the group or cannot be signalled with the caller's permissions are
 outside this cleanup guarantee. Local mail and report generation are outside the
 audit-check timeout.
 Run source scans with `sudo` when a check needs root; checks use separate sessions
-and should not depend on interactive sudo prompts inside a module.
+and should not depend on interactive sudo prompts inside a module. Privileged
+scans require `LOG_DIR`, `REPORT_DIR`, and `STATE_DIR` and every parent directory
+to be root-owned and not writable by other accounts. A source checkout under a
+user-owned home directory does not meet that requirement. Use the installed
+package or configure storage under a trusted root-owned path for privileged
+scans. Non-root source scans can continue using private directories in the
+checkout. This prevents a root scan from writing into paths another account can
+replace; it also means root and non-root scans cannot both write the same
+user-owned state directory. When they do use the same trusted state directory,
+they still contend on the existing `scan.lock` file.

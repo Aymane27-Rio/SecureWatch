@@ -1,0 +1,20 @@
+groups:
+  - name: securewatch-reports
+    rules:
+      - alert: SecureWatchReportUnreadable
+        expr: securewatch_report_readable == 0 or absent(securewatch_report_readable)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: SecureWatch has no readable report
+          description: Check the exporter log mount, ownership, and latest report JSON.
+
+      - alert: SecureWatchReportStale
+        expr: (time() - securewatch_report_timestamp_seconds > 7200) and (securewatch_report_readable == 1)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: SecureWatch has not produced a recent readable report
+          description: The newest readable report is more than two hours old; check scan scheduling and coverage.

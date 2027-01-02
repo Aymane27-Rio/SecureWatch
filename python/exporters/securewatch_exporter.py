@@ -20,6 +20,13 @@ read_report = report_io.read_report
 validate_events = report_io.validate_events
 
 g_total = Gauge("securewatch_events_total", "Total events in last report")
+g_readable = Gauge(
+    "securewatch_report_readable", "Whether the latest report is readable and valid"
+)
+g_timestamp = Gauge(
+    "securewatch_report_timestamp_seconds",
+    "Modification time of the latest readable report, in Unix seconds",
+)
 g_by_sev = Gauge(
     "securewatch_events_severity", "Events by severity in last report", ["severity"]
 )
@@ -41,11 +48,9 @@ ALLOWED_CATEGORIES = {
 
 
 def latest_json():
-    files = sorted(
-        path
-        for path in glob.glob(os.path.join(LOG_DIR, "events_*.json"))
-        if not Path(path).is_symlink() and Path(path).is_file()
-    )
+    # Keep a corrupt or symlinked newest report visible as a coverage failure
+    # instead of silently falling back to an older, valid scan.
+    files = sorted(glob.glob(os.path.join(LOG_DIR, "events_*.json")))
     return files[-1] if files else None
 
 
@@ -53,6 +58,8 @@ def reset_metrics():
     global previous_severities, previous_categories
 
     g_total.set(0)
+    g_readable.set(0)
+    g_timestamp.set(0)
     for severity in previous_severities:
         g_by_sev.labels(severity=severity).set(0)
     for category in previous_categories:
@@ -71,11 +78,21 @@ def tick():
 
     try:
         events = validate_events(read_report(path, max_bytes=MAX_REPORT_BYTES))
-    except (OSError, RuntimeError, UnicodeDecodeError, ValueError):
+        timestamp = Path(path).stat(follow_symlinks=False).st_mtime
+    except (
+        OSError,
+        RuntimeError,
+        UnicodeDecodeError,
+        ValueError,
+        TypeError,
+        RecursionError,
+    ):
         reset_metrics()
         return
 
     g_total.set(len(events))
+    g_readable.set(1)
+    g_timestamp.set(timestamp)
     sev_counts = {}
     cat_counts = {}
     for event in events:

@@ -130,6 +130,23 @@ Host-published services bind only to loopback:
 - Grafana: <http://127.0.0.1:3001>
 - Exporter metrics are available to Prometheus on the internal Compose network.
 
+The exporter runs as `SECUREWATCH_UID:SECUREWATCH_GID` and reads the bind-mounted
+`./data/logs` directory. Keep that directory owner-only (`0700`) and its reports
+owner-only (`0600`), owned by the configured UID. The CI Compose smoke test
+checks that this user can read a private synthetic report. Native package scans
+instead write to root-owned `/var/lib/securewatch/logs`; the default Compose
+mount does not include those reports. Transfer selected reports into `./data/logs`
+through a controlled, private workflow if the dashboard needs them. Do not
+relax report permissions to make the exporter work.
+
+`securewatch_report_readable` is `1` only when the newest selected report can
+be read and validated; `securewatch_report_timestamp_seconds` is that file's
+modification time. Both are `0` when no valid report is available. Event counts
+alone cannot distinguish an empty valid report from a missing or corrupt one.
+Prometheus loads alerts for unreadable reports after two minutes and for
+readable reports older than two hours (with a ten-minute hold). The rules appear
+in Prometheus; external notifications require separate Alertmanager setup.
+
 To start only the alternate API service, use its opt-in Compose profile:
 
 ```bash
