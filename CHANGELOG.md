@@ -5,6 +5,11 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
+### Security
+
+- Refuse privileged scans with untrusted storage paths, open the shared scan
+  lock without truncation, and avoid path-based chown after report writes.
+
 ### Documentation
 
 - Add contributor, conduct, security, support, and accessibility guidance,
