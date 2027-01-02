@@ -1,25 +1,23 @@
 # SecureWatch roadmap
 
 This roadmap describes intended work, not shipped features or release promises.
-The published `0.5.0-rc.6` is a Linux prerelease. The untagged `0.5.0` candidate
-is scoped to the native Linux CLI and documented optional dashboard. Its stable
-release decision follows the [qualification checklist](RELEASE_QUALIFICATION.md)
-against one candidate revision. New enterprise and remediation features do not
-need to be added to that release to call its existing scope stable.
+The published [`0.5.0` release](https://github.com/Aymane27-Rio/SecureWatch/releases/tag/v0.5.0)
+covers the native Linux CLI and documented optional dashboard. Its release
+evidence is in the [qualification record](RELEASE_QUALIFICATION.md). Enterprise
+integration and remediation are later work with separate acceptance criteria.
 
 Priorities can change with field reports. Each phase should ship in reviewable
 increments with its own tests, documentation and compatibility decision.
 
-## 1. Complete the first stable Linux release
+## 1. Maintain the stable Linux release
 
-- Resolve release-blocking defects found in prerelease feedback and record the
-  disposition of known audit gaps, including hosts without supported auth sources
-  or an initialized AIDE database.
-- Qualify the exact package and source revision on the declared platform matrix.
-  Review private artifact permissions, failure reporting, upgrades, recovery,
-  delivery, and the dashboard's keyboard and screen-reader workflows.
-- Publish `0.5.0` only after the candidate, checksums, notes and human acceptance
-  evidence agree. A passing PR or a working prerelease alone is insufficient.
+- Triage public feedback and security reports. Keep audit gaps visible, including
+  hosts without supported authentication sources or an initialized AIDE database.
+- For a patch release, qualify the exact package and source revision on the
+  declared platform matrix. Review private artifact permissions, failure
+  reporting, upgrades, recovery, delivery and dashboard accessibility.
+- Publish future tags only after their checksums, notes, automated jobs and human
+  acceptance evidence agree. A passing PR or older release is insufficient.
 
 ## 2. Produce analyst-ready data
 

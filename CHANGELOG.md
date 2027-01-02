@@ -5,14 +5,18 @@ Unreleased are development work and do not declare a stable release.
 
 ## Unreleased
 
-No changes recorded yet.
+### Documentation
+
+- Add contributor, conduct, security, support, and accessibility guidance,
+  a pull request template, and clearer issue routing.
+- Record the completed `0.5.0` release qualification and update development
+  documents after publication.
 
 ## 0.5.0
 
-This is the first stable Linux release candidate, prepared from the published
-`0.5.0-rc.6` line. It is not tagged or published. The native CLI and optional
-dashboard remain within the documented Linux scope; qualification of the exact
-merged stable revision is required before release.
+This is the first published stable Linux release, prepared from the
+`0.5.0-rc.6` line. The native CLI and optional dashboard remain within the
+documented Linux scope. The exact merged stable revision passed qualification.
 
 ### Maintenance
 

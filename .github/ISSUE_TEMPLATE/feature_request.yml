@@ -16,6 +16,7 @@ body:
         - Standard user
         - Developer
         - Pentester
+        - Security analyst
         - System administrator
         - Other or multiple personas
     validations:
