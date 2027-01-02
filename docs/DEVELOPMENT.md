@@ -2,14 +2,13 @@
 
 ## Current architecture and status
 
-The `0.5.0-rc.6` prerelease is published with native packages and public GHCR
-images. Its tag, release workflow and public-image Docker Engine check passed.
-`VERSION` is `0.5.0` for an untagged stable candidate; it has not been qualified
-or published. The `0.5.0-rc.4` tag's GHCR job failed before image publication.
-The broader `1.0.0` milestones remain longer-term goals. See
-[the qualification checklist](RELEASE_QUALIFICATION.md)
-for the remaining gates and [the roadmap](ROADMAP.md) for work after the first
-stable Linux release.
+The [`0.5.0` stable Linux release](https://github.com/Aymane27-Rio/SecureWatch/releases/tag/v0.5.0)
+is published with native packages and public GHCR images. Its tagged workflow,
+public artifacts and Docker Engine quickstart passed qualification. The
+`0.5.0-rc.4` tag's GHCR job failed before image publication. The broader
+`1.0.0` milestones remain longer-term goals. See the
+[qualification record and checklist](RELEASE_QUALIFICATION.md) and
+[roadmap](ROADMAP.md) for work after this first stable Linux release.
 
 | Component | Responsibility and boundary |
 | --- | --- |
@@ -41,7 +40,7 @@ this does not replace the remaining release qualification gates.
 | 2 | Coverage and error consistency | Inventory module outcomes; reconcile CLI/dashboard/package classification with fixtures for clean, finding, failed, partial and unavailable states; make silent skips visible |
 | 3 | Installation and upgrade lifecycle | Validate fresh install, preserved configuration and state on upgrade, removal, opt-in timer startup/shutdown and package repeatability on the declared distro matrix |
 | 4 | Operator usability and remediation | Verify report/export consistency, keyboard and narrow-screen use, persona guidance and actionable diagnostics; any future host mutation needs explicit authorization, verification and rollback design |
-| 5 | Release qualification | Complete the mandatory gates below against one immutable candidate revision and retain results before tagging stable 0.5.0 |
+| 5 | Release qualification | Completed for `0.5.0`; repeat the applicable gates against one immutable candidate revision for each future release |
 
 Each row is a bounded milestone, not a single combined implementation. Security
 defects and regressions take priority over advancing the plan. Windows/macOS and

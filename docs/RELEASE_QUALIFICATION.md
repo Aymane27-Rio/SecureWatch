@@ -1,26 +1,31 @@
-# 0.5.0 release qualification
+# 0.5.0 release record and qualification checklist
+
+[`v0.5.0`](https://github.com/Aymane27-Rio/SecureWatch/releases/tag/v0.5.0)
+is published from commit `96290edb47a3e69a7361f77b230b5a01682dc39e`.
+The [tagged release workflow](https://github.com/Aymane27-Rio/SecureWatch/actions/runs/53205659079),
+public package and image verification, and
+[Docker Engine public quickstart](https://github.com/Aymane27-Rio/SecureWatch/actions/runs/53207308029)
+passed. The maintainer accepted the documented optional AIDE coverage gap on
+their Kali host and reported no release-blocking tester feedback at the stable
+decision point. The remaining sections preserve prerelease history and provide
+a checklist for future candidates; each future tag needs its own evidence.
+
+For each future release, the version in `VERSION`, changelog and rendered notes
+must agree. A passing pull request qualifies only the revision it tested.
+Record the merged commit SHA, require green `main` CI, and complete pre-tag
+checks against that revision before pushing the tag. The tag triggers separate
+release checks and a draft. Review their results and draft assets before
+publication. Keep test output, toolchain versions, package hashes and redacted
+host notes with the release record. Private reports, archives, configuration
+and API keys must stay out of the repository and public release assets.
+
+## Prerelease and stable evidence
 
 `0.5.0-rc.5` is [published as a prerelease](https://github.com/Aymane27-Rio/SecureWatch/releases/tag/v0.5.0-rc.5)
 from commit `8cf9049961997b8ad1811a1d666dbec869ba6992`.
-`0.5.0-rc.4` was tagged but its GHCR publishing job failed; do not publish its
-draft or reuse its tag. `0.5.0-rc.6` is published as a prerelease from commit
-`4879cc3ced435de362b9f790c634c889bda44338`. Use this checklist for RC6
-and the first stable release. `VERSION` is `0.5.0` for an untagged stable
-candidate; it has not yet passed qualification.
-The version in `VERSION`, changelog and rendered release notes must agree. A
-passing pull request qualifies only the revision it tested. Record the merged commit
-SHA; require green `main` CI and complete the pre-tag human checks against that
-revision before pushing a new release tag. The tag triggers release-specific
-checks and a draft. Review their results and the draft assets before
-publication. A stable `v0.5.0` tag needs a separate decision after candidate
-feedback and any fixes.
-
-This checklist is a procedure, not a claim that a stable candidate has passed. Keep
-test output, image/toolchain versions, package hashes, and any redacted host
-notes with the release record. Private reports, archives, configuration and API
-keys must stay out of the repository and public release assets.
-
-## Prerelease evidence and remaining stable gates
+`0.5.0-rc.4` was tagged but its GHCR publishing job failed; its draft was not
+published. `0.5.0-rc.6` was published as a prerelease from commit
+`4879cc3ced435de362b9f790c634c889bda44338`.
 
 On December 30, 2026, the public release verifier passed for `v0.5.0-rc.5`.
 It resolved the tag to the commit above; downloaded the `.deb`, `.rpm`, and
@@ -55,16 +60,18 @@ The [public quickstart workflow](https://github.com/Aymane27-Rio/SecureWatch/act
 pulled those exact images with Docker Engine, checked five healthy services and
 API/dashboard/monitoring endpoints, then removed the temporary stack.
 
-Before tagging stable `0.5.0`, record a complete host scan and regenerated
-report for the exact stable candidate, controlled delivery results, a Docker
-Engine pull and quickstart run of the public images, and a real-API dashboard
-review. Resolve or explicitly accept the known coverage gaps and any feedback
-from prerelease users. The public-image verifier checks downloads and manifest
-metadata; it does not start containers or exercise the API.
-RC6 includes the authentication journal fallback and release-process changes
-made after RC5. This evidence qualifies that prerelease, not the untagged stable
-candidate. Repeat version-sensitive and affected checks for the exact stable
-revision, and review any later feedback before tagging it.
+For stable `0.5.0`, the maintainer installed the exact candidate on Kali,
+preserved configuration and data, and passed `doctor`, strict integrity
+verification, a private scan, regenerated HTML, controlled delivery and a
+real-API dashboard review. The scan had 24 events, no failed or partial checks,
+and one unavailable optional AIDE check because its input database was absent.
+The packaged service and timer bytes matched RC6, whose timer-triggered host
+scan had passed. Public package downloads matched `SHA256SUMS` and GitHub's
+recorded digests; three GHCR manifests were available anonymously. The public
+Docker Engine quickstart pulled those exact images, checked the stack and
+removed its temporary resources. RC6 evidence supported unchanged behavior;
+version-sensitive checks were repeated on the stable candidate. The public
+quickstart ran after publication because it verifies public release assets.
 
 ## Candidate identity and automated gates
 
@@ -131,10 +138,10 @@ it is useful history, but it does not qualify RC6 or stable `0.5.0`.
    checks. Stop it and remove test volumes afterward. Do not publish the
    release while its advertised images are inaccessible.
 
-If a gate fails, fix it on a new revision and repeat affected checks. If the
-candidate was already tagged, use a new prerelease number for changed code; do
-not silently move a published tag. Do not call `0.5.0` stable based only on
-green automation.
+If a future gate fails, fix it on a new revision and repeat affected checks.
+If the candidate was already tagged, use a new version for changed code; do
+not silently move a published tag. Do not qualify a future release based only
+on green automation.
 
 ## Known scope limits to review
 
@@ -146,7 +153,7 @@ green automation.
 | Dashboard | Automated browser tests use synthetic API routes and one pinned Chromium engine. Screen-reader, zoom and real-API acceptance remain human checks. |
 | Platforms | Native packages are Linux only. Windows and macOS need separate designs. Package repeatability is demonstrated only within the tested toolchains. |
 
-The first stable `0.5.0` release can be scoped to the Linux native CLI and
-documented optional dashboard. Broader deployment recovery, other operating
+Stable `0.5.0` is scoped to the Linux native CLI and documented optional
+dashboard. Broader deployment recovery, other operating
 systems and automatic remediation are later work, with their own validation.
 See the [roadmap](ROADMAP.md) for the proposed sequence and acceptance criteria.

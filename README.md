@@ -2,6 +2,17 @@
 
 SecureWatch audits Linux hosts, tracks scan coverage and finding changes, and provides private reports with advisory remediation guidance. It runs local checks, parses authentication logs, creates JSON and HTML reports, and can display scan data in a web dashboard with Prometheus and Grafana.
 
+## Community
+
+Try the [latest release](https://github.com/Aymane27-Rio/SecureWatch/releases/latest),
+then use the [issue forms](https://github.com/Aymane27-Rio/SecureWatch/issues/new/choose)
+to report a bug or suggest an improvement. [Support](SUPPORT.md) explains what
+to include. Contributions are welcome through the [contributing guide](CONTRIBUTING.md)
+and [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Please follow the
+[code of conduct](CODE_OF_CONDUCT.md). Report suspected vulnerabilities through
+the private route in our [security policy](SECURITY.md). See
+[accessibility](ACCESSIBILITY.md) for how to report a usability barrier.
+
 ## Dashboard preview
 
 These screenshots show the actual React dashboard with synthetic scan data.
@@ -27,9 +38,8 @@ These screenshots show the actual React dashboard with synthetic scan data.
 - Optional AWS security group audit module.
 
 See the [development and release plan](docs/DEVELOPMENT.md) for the current
-architecture and milestones. The [candidate qualification checklist](docs/RELEASE_QUALIFICATION.md)
-tracks the gates for the first stable `0.5.0`
-release; `1.0.0` remains a later milestone.
+architecture and milestones. The [release qualification checklist](docs/RELEASE_QUALIFICATION.md)
+records the gates for stable `0.5.0`; `1.0.0` remains a later milestone.
 The [roadmap](docs/ROADMAP.md) describes planned enterprise data, controlled
 remediation and ongoing UI work beyond the first stable release.
 Changes under development are recorded in [CHANGELOG.md](CHANGELOG.md).
@@ -375,9 +385,9 @@ Use the [GitHub Issues page](https://github.com/Aymane27-Rio/SecureWatch/issues/
 
 ## Releases
 
-The source version is `0.5.0` for an untagged stable candidate. The published
-`v0.5.0-rc.6` remains the latest qualified prerelease; stable publication
-requires the checks below against the exact merged candidate.
+[`v0.5.0`](https://github.com/Aymane27-Rio/SecureWatch/releases/tag/v0.5.0)
+is the first published stable Linux release. It was qualified against the exact
+tagged revision; later releases need their own checks.
 
 Release versions use semantic version tags. Use a suffix for pre-releases, for example `v0.5.0-rc.6`; use `v0.5.0` for a stable release. Before tagging each candidate, require green `main` CI and the pre-tag human checks in the [qualification checklist](docs/RELEASE_QUALIFICATION.md) against its exact merged revision. Review the tag workflow and draft before publication.
 
@@ -387,7 +397,7 @@ From a source checkout, verify a published release's public package downloads,
 checksum manifest, tag commit, and anonymous Linux amd64 image manifests with:
 
 ```bash
-python3 packaging/verify_published_release.py v0.5.0-rc.6
+python3 packaging/verify_published_release.py v0.5.0
 ```
 
 The verifier uses the Python standard library and does not require GitHub
@@ -398,7 +408,7 @@ On a disposable Linux x86_64 host with Docker Engine and the Compose plugin,
 exercise the published images and quickstart stack with:
 
 ```bash
-bash packaging/smoke-test-public-quickstart.sh v0.5.0-rc.6
+bash packaging/smoke-test-public-quickstart.sh v0.5.0
 ```
 
 The script verifies the public release, pulls its images into a temporary

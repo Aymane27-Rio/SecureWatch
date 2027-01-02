@@ -7,13 +7,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Share enough detail to reproduce the problem. Do not attach full reports or logs; they can contain hostnames, usernames, IP addresses, and configuration details.
+        Share enough detail to reproduce the problem. Do not attach full reports or logs; they can contain hostnames, usernames, IP addresses, and configuration details. For a suspected vulnerability, read the [security policy](https://github.com/Aymane27-Rio/SecureWatch/security/policy) and report privately instead.
   - type: input
     id: version
     attributes:
       label: SecureWatch version
       description: Run `securewatch --version`, or provide the release tag or commit.
-      placeholder: 0.4.0
+      placeholder: 0.5.0
     validations:
       required: true
   - type: dropdown
