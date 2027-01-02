@@ -50,6 +50,9 @@ for those findings. Configure both `WEBAPI_INGEST_URL` and `WEBAPI_API_KEY` to r
 API ingestion after a scan, regardless of finding severity. Setting only one API
 value is a configuration error. Delivery remains optional when neither API value
 is set, and `--no-delivery` bypasses all delivery and its configuration checks.
+The API key is supplied to curl as a header through standard input, not a
+command-line argument or curl environment variable. Carriage returns and line
+feeds are rejected because they cannot be part of one HTTP header value.
 
 Local mail submission has a 15-second deadline. Set `MAIL_TIMEOUT_SECONDS` in the
 scan environment or configuration to a decimal integer from 1 to 300 seconds.

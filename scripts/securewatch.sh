@@ -128,8 +128,16 @@ if [[ "$no_delivery" == false ]] && [[ -n "${WEBAPI_INGEST_URL:-}" || -n "${WEBA
   if [[ -z "${WEBAPI_INGEST_URL:-}" || -z "${WEBAPI_API_KEY:-}" ]]; then
     delivery_failed=true
     echo "[!] API ingestion requires both WEBAPI_INGEST_URL and WEBAPI_API_KEY." >&2
-  elif curl --fail --silent --connect-timeout 5 --max-time 15 \
-    -X POST -H "X-API-Key: ${WEBAPI_API_KEY}" "${WEBAPI_INGEST_URL}" >/dev/null 2>&1; then
+  elif [[ "$WEBAPI_API_KEY" == *$'\r'* || "$WEBAPI_API_KEY" == *$'\n'* ]]; then
+    delivery_failed=true
+    echo "[!] API ingestion key contains an invalid header character." >&2
+  elif (
+    api_key="$WEBAPI_API_KEY"
+    unset WEBAPI_API_KEY
+    printf 'X-API-Key: %s\n' "$api_key" |
+      curl --fail --silent --connect-timeout 5 --max-time 15 \
+        -X POST --header @- "$WEBAPI_INGEST_URL" >/dev/null 2>&1
+  ); then
     :
   else
     status=$?

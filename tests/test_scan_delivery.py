@@ -61,7 +61,11 @@ class ScanDeliveryTests(unittest.TestCase):
             "curl": 'echo "sensitive-http-diagnostic" >&2\necho "sensitive-http-response"\n'
             'case "${@: -1}" in\n'
             '  *hooks.example.invalid*) printf "webhook\\n" >> "$CALLS_LOG"; exit "$WEBHOOK_EXIT" ;;\n'
-            '  *) printf "api\\n" >> "$CALLS_LOG"; exit "$API_EXIT" ;;\n'
+            '  *) printf "api\\n" >> "$CALLS_LOG"; '
+            'printf "%s\\n" "$@" > "$API_ARGS_LOG"; '
+            'cat > "$API_HEADER_LOG"; '
+            'printf "%s\\n" "${WEBAPI_API_KEY-unset}" > "$API_ENV_LOG"; '
+            'exit "$API_EXIT" ;;\n'
             "esac\n",
         }.items():
             path = root / "bin" / name
@@ -94,6 +98,9 @@ class ScanDeliveryTests(unittest.TestCase):
             "BASE_DIR": str(root),
             "SECUREWATCH_CONFIG": str(root / "config/securewatch.conf"),
             "CALLS_LOG": str(root / "calls.log"),
+            "API_ARGS_LOG": str(root / "api-args.log"),
+            "API_HEADER_LOG": str(root / "api-header.log"),
+            "API_ENV_LOG": str(root / "api-env.log"),
             "DELIVERY_MODE_LOG": str(root / "delivery-mode.log"),
             "RENDERER_FAILURE": "0",
             "MAIL_EXIT": "0",
@@ -398,6 +405,32 @@ class ScanDeliveryTests(unittest.TestCase):
                     "requires both WEBAPI_INGEST_URL and WEBAPI_API_KEY", result.stderr
                 )
                 self.assertEqual(self.calls(), ["mail", "webhook"])
+        self.assert_reports(count=2)
+
+    def test_api_key_uses_stdin_header_without_argv_or_environment_exposure(self):
+        secret = 'space $quote" backslash\\ colon: percent%'
+        result = self.run_scan(WEBAPI_API_KEY=secret)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), ["mail", "webhook", "api"])
+        self.assertEqual(
+            (self.root / "api-header.log").read_text(encoding="utf-8"),
+            f"X-API-Key: {secret}\n",
+        )
+        self.assertNotIn(
+            secret, (self.root / "api-args.log").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            (self.root / "api-env.log").read_text(encoding="utf-8"), "unset\n"
+        )
+
+    def test_api_key_rejects_newline_without_skipping_other_channels(self):
+        for secret in ("safe\nX-Extra: injected", "safe\rX-Extra: injected"):
+            with self.subTest(secret=repr(secret)):
+                (self.root / "calls.log").unlink(missing_ok=True)
+                result = self.run_scan(WEBAPI_API_KEY=secret)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(self.calls(), ["mail", "webhook"])
+                self.assertIn("invalid header character", result.stderr)
         self.assert_reports(count=2)
 
     def test_absent_api_configuration_is_optional(self):
