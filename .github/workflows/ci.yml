@@ -360,7 +360,10 @@ jobs:
           echo "SECUREWATCH_GID=$(id -g)" >> "$GITHUB_ENV"
 
       - name: Prepare private test data
-        run: install -d -m 700 data/logs data/reports data/state
+        run: |
+          install -d -m 700 data/logs data/reports data/state
+          printf '[]\n' > data/logs/events_ci.json
+          chmod 600 data/logs/events_ci.json
 
       - name: Validate audit coverage registry in Python images
         run: |
@@ -385,6 +388,17 @@ jobs:
           curl --fail --silent http://127.0.0.1:3001/api/health > /dev/null
           curl --fail --silent --user "admin:$GRAFANA_ADMIN_PASSWORD" http://127.0.0.1:3001/api/user > /dev/null
           curl --fail --silent --head http://127.0.0.1:3000/ | grep --ignore-case --quiet '^Content-Security-Policy:'
+          docker compose exec -T exporter python3 - <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen
+
+          report = Path('/app/data/logs/events_ci.json')
+          assert report.stat().st_mode & 0o777 == 0o600
+          assert report.read_text(encoding='utf-8') == '[]\n'
+          metrics = urlopen('http://127.0.0.1:9109/metrics', timeout=5).read().decode()
+          assert 'securewatch_report_readable 1.0' in metrics
+          assert 'securewatch_report_timestamp_seconds ' in metrics
+          PY
 
       - name: Tag locally built images for quickstart validation
         run: |

@@ -1538,12 +1538,18 @@ class ExporterTests(unittest.TestCase):
                 exporter.reset_metrics()
                 exporter.tick()
                 self.assertEqual(exporter.g_total._value.get(), 100)
+                self.assertEqual(exporter.g_readable._value.get(), 1)
+                self.assertEqual(
+                    exporter.g_timestamp._value.get(), report_path.stat().st_mtime
+                )
                 self.assertEqual(exporter.previous_categories, {"other"})
                 self.assertEqual(exporter.g_by_cat.labels("other")._value.get(), 100)
 
                 with patch.object(exporter, "MAX_REPORT_BYTES", 1):
                     exporter.tick()
                 self.assertEqual(exporter.g_total._value.get(), 0)
+                self.assertEqual(exporter.g_readable._value.get(), 0)
+                self.assertEqual(exporter.g_timestamp._value.get(), 0)
             finally:
                 exporter.LOG_DIR = original_log_dir
                 exporter.reset_metrics()
@@ -1561,17 +1567,25 @@ class ExporterTests(unittest.TestCase):
             outside_report.write_text(
                 '[{"severity":9,"category":"private"}]', encoding="utf-8"
             )
-            (log_dir / "events_20260102_000000.json").symlink_to(outside_report)
             exporter.LOG_DIR = str(log_dir)
             try:
                 exporter.tick()
                 self.assertEqual(exporter.g_total._value.get(), 1)
+                self.assertEqual(exporter.g_readable._value.get(), 1)
                 self.assertEqual(exporter.g_by_sev.labels("2")._value.get(), 1)
                 self.assertEqual(exporter.previous_severities, {"2"})
+
+                latest = log_dir / "events_20260102_000000.json"
+                latest.symlink_to(outside_report)
+                exporter.tick()
+                self.assertEqual(exporter.g_readable._value.get(), 0)
+                self.assertEqual(exporter.g_timestamp._value.get(), 0)
+                latest.unlink()
 
                 valid_report.write_text("{invalid", encoding="utf-8")
                 exporter.tick()
                 self.assertEqual(exporter.g_total._value.get(), 0)
+                self.assertEqual(exporter.g_readable._value.get(), 0)
                 self.assertEqual(exporter.g_by_sev.labels("2")._value.get(), 0)
 
                 valid_report.unlink()

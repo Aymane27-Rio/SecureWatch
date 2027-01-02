@@ -54,6 +54,7 @@ services:
       - /tmp
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus-alerts.yml:/etc/prometheus/securewatch-alerts.yml:ro
       - prometheus-storage:/prometheus
     restart: unless-stopped
     depends_on:
